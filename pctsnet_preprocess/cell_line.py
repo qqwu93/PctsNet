@@ -152,12 +152,15 @@ def run_cells(lsi_path, output_dir, *, metadata_path=None, seed=4500, device="au
     return path
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    p.add_argument("--lsi", "--signac-reductions", type=Path, required=True,
-                   help="LSI CSV with one row per cell and IDs in the first column")
+    inputs = p.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--data-dir", type=Path,
+                        help="Directory containing signac_reductions.csv and signac_metadata.tsv from pctsnet-lsi")
+    inputs.add_argument("--lsi", "--signac-reductions", type=Path,
+                        help="Explicit LSI CSV with one row per cell and IDs in the first column")
     p.add_argument("--metadata", "--signac-metadata", type=Path,
-                   help="Optional reference labels in a cell-indexed TSV, used only for evaluation")
+                   help="Optional reference labels for --lsi, used only for evaluation")
     p.add_argument("--out", "--output-dir", type=Path, required=True, help="New or empty output folder")
     p.add_argument("--seed", type=int, default=4500, help="Cell model and Louvain seed")
     p.add_argument("--device", default="auto", help="auto, cpu, cuda or cuda:N")
@@ -165,7 +168,15 @@ def main():
     p.add_argument("--threads", type=int, default=1, help="PyTorch CPU threads")
     p.add_argument("--resolution", type=float,
                    help="Override automatic Louvain resolution (1.2 below 1,000 cells, 2.0 otherwise)")
-    args = p.parse_args()
+    args = p.parse_args(argv)
+    if args.data_dir is not None:
+        if args.metadata is not None:
+            p.error("Use --lsi with --metadata for individual paths, or --data-dir alone.")
+        args.lsi = args.data_dir / "signac_reductions.csv"
+        args.metadata = args.data_dir / "signac_metadata.tsv"
+        for path in (args.lsi, args.metadata):
+            if not path.is_file():
+                p.error(f"Missing Signac output: {path}. For unlabeled data, use --lsi FILE.")
     if args.threads < 1:
         p.error("--threads must be a positive integer.")
     torch.set_num_threads(args.threads)

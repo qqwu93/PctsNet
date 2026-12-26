@@ -24,6 +24,54 @@ class CellModelTests(TestCase):
             writer.writerow(["cell_id", "LSI_1", "LSI_2", "LSI_3", "LSI_4"])
             writer.writerows([[cell, *vec] for cell, vec in zip(self.ids, self.data)])
 
+    def test_signac_directory_cli_and_output_order(self):
+        from pctsnet_preprocess import cell_line
+
+        source = self.root / "stages" / "lsi"
+        source.mkdir(parents=True)
+        self.lsi.rename(source / "signac_reductions.csv")
+        with (source / "signac_metadata.tsv").open("w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f, delimiter="\t")
+            writer.writerow(["cell_id", "label"])
+            writer.writerows((self.ids[i], "AB"[i % 2]) for i in reversed(range(len(self.ids))))
+        out = self.root / "stages" / "cells"
+        z = np.zeros((len(self.ids), 64))
+        clusters = np.arange(len(self.ids)) % 2
+        z[:, 0] = clusters
+        with patch.object(cell_line, "train_cells", return_value=(z, [], [], [])) as train, \
+                patch.object(cell_line, "cluster_cells", return_value=clusters), \
+                patch.object(cell_line.torch, "set_num_threads"):
+            cell_line.main(["--data-dir", str(source), "--out", str(out), "--device", "cpu"])
+        np.testing.assert_allclose(train.call_args.args[0], self.data)
+        self.assertEqual({p.name for p in out.iterdir()}, {
+            "cell_clusters.tsv", "cell_embeddings.csv", "cell_training.csv", "cell_metrics.json",
+        })
+        for name, sep in (("cell_clusters.tsv", "\t"), ("cell_embeddings.csv", ",")):
+            with (out / name).open(encoding="utf-8") as f:
+                self.assertEqual([row["cell_id"] for row in csv.DictReader(f, delimiter=sep)], self.ids)
+        self.assertEqual(json.loads((out / "cell_metrics.json").read_text())["ARI"], 1.0)
+
+    def test_directory_needs_both_files_and_rejects_mixed_options(self):
+        from pctsnet_preprocess import cell_line
+
+        self.lsi.rename(self.root / "signac_reductions.csv")
+        args = ["--data-dir", str(self.root), "--out", str(self.root / "cells")]
+        with patch.object(cell_line, "run_cells") as run, patch("sys.stderr"):
+            for extra in ([], ["--metadata", "other.tsv"], ["--lsi", "other.csv"]):
+                with self.subTest(extra=extra), self.assertRaises(SystemExit) as error:
+                    cell_line.main(args + extra)
+                self.assertEqual(error.exception.code, 2)
+            run.assert_not_called()
+
+    def test_explicit_signac_paths_remain_supported(self):
+        from pctsnet_preprocess import cell_line
+
+        with patch.object(cell_line, "run_cells") as run, patch.object(cell_line.torch, "set_num_threads"):
+            cell_line.main(["--signac-reductions", "a.csv", "--signac-metadata", "b.tsv",
+                            "--out", "cells"])
+            self.assertEqual(run.call_args.args, (Path("a.csv"), Path("cells")))
+            self.assertEqual(run.call_args.kwargs["metadata_path"], Path("b.tsv"))
+
     def test_resolution_uses_lsi_rows_unless_overridden(self):
         from pctsnet_preprocess import cell_line, pipeline
 

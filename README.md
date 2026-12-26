@@ -124,6 +124,25 @@ The command writes only two files to `stages/lsi/`. Rows follow the cell order i
 
 Window construction reuses `results_train/count_matrix_filter2.RDS`. Skip this standalone step if you plan to run the full pipeline with `pctsnet-run`, which includes LSI.
 
+### 8. Learn cell embeddings and cluster cells with Louvain
+
+[cell_line.py](pctsnet_preprocess/cell_line.py) reads `signac_reductions.csv` and `signac_metadata.tsv` from step 7. The model learns 64-dimensional cell embeddings from the LSI coordinates and uses Louvain to cluster the cells. Reference labels are aligned by cell ID and used only for evaluation.
+
+```bash
+pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
+```
+
+With `--device auto`, the program uses a CUDA GPU when available and the CPU otherwise. Choose a new or empty output directory.
+
+| File in `stages/cells/` | Contents |
+|---|---|
+| `cell_clusters.tsv` | Predicted cluster ID for each cell |
+| `cell_embeddings.csv` | 64 embedding coordinates per cell |
+| `cell_metrics.json` | Cluster count, settings and evaluation metrics including ARI, AMI and NMI |
+| `cell_training.csv` | Total loss and individual loss terms by epoch |
+
+The next stage uses the first two files to group cells by predicted cluster and compute peak features. The full `pctsnet-run` command already includes steps 7 and 8.
+
 ## Install and verify
 
 PctsNet uses **Python 3.13.5** and **R 4.4.2**. [Node2Vec 0.5.0](environment-node2vec.yml) runs in a separate Python 3.12 environment. The setup below saves the path to that interpreter in the main Conda environment.
@@ -189,7 +208,7 @@ PctsNet performs [Signac LSI](pctsnet_preprocess/signac_to_python.R) and [cell c
 ```bash
 pctsnet-node2vec --ppi /path/to/protein_protein.txt --out tf_vectors.txt
 pctsnet-lsi --data-dir results_train --out stages/lsi
-pctsnet-cells --lsi stages/lsi/signac_reductions.csv --metadata stages/lsi/signac_metadata.tsv --out stages/cells
+pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
 pctsnet-windows --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
 pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto
 ```

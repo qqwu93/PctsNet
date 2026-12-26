@@ -124,6 +124,25 @@ pctsnet-lsi --data-dir results_train --out stages/lsi
 
 后续构建窗口时直接使用 `results_train/count_matrix_filter2.RDS`。如果使用 `pctsnet-run` 运行完整流程，可跳过这条单独的降维命令。
 
+### 8. 训练细胞嵌入并进行 Louvain 聚类
+
+[cell_line.py](pctsnet_preprocess/cell_line.py) 从第 7 步的输出目录读取 `signac_reductions.csv` 和 `signac_metadata.tsv`。模型使用 LSI 坐标学习 64 维细胞嵌入，再进行 Louvain 聚类。参考标签按细胞 ID 对齐，仅用于评估。
+
+```bash
+pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
+```
+
+`--device auto` 在 CUDA 可用时使用 GPU，否则使用 CPU。`stages/cells/` 应为新目录或空目录。
+
+| `stages/cells/` 中的文件 | 内容 |
+|---|---|
+| `cell_clusters.tsv` | 每个细胞的预测簇编号 |
+| `cell_embeddings.csv` | 每个细胞的 64 维嵌入 |
+| `cell_metrics.json` | 簇数、聚类参数和 ARI、AMI、NMI 等评估指标 |
+| `cell_training.csv` | 每轮的总损失及各项损失 |
+
+后续构建峰互作网络时，使用前两个文件按预测簇划分细胞并计算峰特征。使用 `pctsnet-run` 时无需单独执行第 7、8 步。
+
 ## 安装和验证
 
 主程序使用 **Python 3.13.5** 和 **R 4.4.2**。[Node2Vec 0.5.0](environment-node2vec.yml) 在独立的 Python 3.12 环境中运行。下面的命令会将子环境的解释器路径保存到主环境中。
@@ -189,7 +208,7 @@ PctsNet 先使用 [Signac 进行 LSI 降维](pctsnet_preprocess/signac_to_python
 ```bash
 pctsnet-node2vec --ppi /path/to/protein_protein.txt --out tf_vectors.txt
 pctsnet-lsi --data-dir results_train --out stages/lsi
-pctsnet-cells --lsi stages/lsi/signac_reductions.csv --metadata stages/lsi/signac_metadata.tsv --out stages/cells
+pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
 pctsnet-windows --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
 pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto
 ```
