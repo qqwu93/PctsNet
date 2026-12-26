@@ -2,10 +2,13 @@
 
 import argparse
 import csv
+import hashlib
 import json
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import torch
 from scipy.special import expit
 from sklearn.metrics import (
@@ -86,17 +89,31 @@ def run_cells(lsi_path, output_dir, *, metadata_path=None, seed=4500, device="au
     out = Path(output_dir)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise ValueError(f"Choose a new or empty cell output directory: {out}")
-    ids, _, rows = _read_cells(lsi_path, ",")
-    lsi = np.asarray(rows, dtype=np.float64)
-    if not np.isfinite(lsi).all():
+    ids, axes, _ = _read_cells(lsi_path, ",")
+    # Preserve the original numeric CSV parser and memory layout. Keep the
+    # independently validated string IDs, including leading zeros and "NA".
+    lsi = pd.read_csv(lsi_path, index_col=0).to_numpy(dtype=np.float64)
+    if lsi.shape != (len(ids), len(axes)) or not np.isfinite(lsi).all():
         raise ValueError("LSI must contain only finite numeric values.")
     reference = None if metadata_path is None else _labels(metadata_path, ids)
-    print(f"Clustering {len(ids)} cells from {lsi.shape[1]} LSI axes on {device}.", flush=True)
+    print(f"Clustering {len(ids)} cells from {lsi.shape[1]} LSI axes on {device} "
+          f"with seed {seed} and Louvain resolution {resolution}.", flush=True)
     embedding, history, test, false = train_cells(lsi, seed, device, epochs)
     clusters = cluster_cells(embedding, seed, resolution)
     n_clusters = len(np.unique(clusters))
+    print(f"Louvain clusters count: {n_clusters}", flush=True)
+    # Hash parsed values in cell order, independently of CSV line endings and headers.
+    lsi_hash = hashlib.sha256(lsi.astype("<f8", copy=False).tobytes(order="C")).hexdigest()
     metrics = {
         "n_cells": len(ids), "n_clusters": n_clusters, "lsi_dimensions": lsi.shape[1],
+        "cluster_sizes": np.bincount(clusters).tolist(),
+        "lsi_values_sha256": lsi_hash,
+        "cell_ids_sha256": hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest(),
+        "versions": {key: version(key) for key in (
+            "numpy", "pandas", "scipy", "torch", "scikit-learn", "networkx", "python-louvain"
+        )},
+        "torch_threads": torch.get_num_threads(),
+        "contrastive_reduction": "ordered",
         "seed": seed, "device": str(device), "resolution": resolution,
         "epochs": len(history), "max_epochs": epochs, "embedding_dim": embedding.shape[1],
         "neighbors": min(10, len(ids) - 1), "held_out_cell_edges": len(test),
@@ -142,8 +159,12 @@ def main():
     p.add_argument("--seed", type=int, default=4500, help="Cell model and Louvain seed")
     p.add_argument("--device", default="auto", help="auto, cpu, cuda or cuda:N")
     p.add_argument("--epochs", type=int, default=5000, help="Maximum cell VGAE training epochs")
+    p.add_argument("--threads", type=int, default=1, help="PyTorch CPU threads")
     p.add_argument("--resolution", type=float, default=2.0, help="Louvain resolution")
     args = p.parse_args()
+    if args.threads < 1:
+        p.error("--threads must be a positive integer.")
+    torch.set_num_threads(args.threads)
     try:
         run_cells(args.lsi, args.out, metadata_path=args.metadata, seed=args.seed,
                   device=args.device, epochs=args.epochs, resolution=args.resolution)

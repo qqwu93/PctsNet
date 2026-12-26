@@ -51,6 +51,29 @@ class CellModelTests(TestCase):
         self.assertAlmostEqual(info["ARI"], 1.0)
         self.assertEqual(info["n_cells"], len(self.ids))
         self.assertEqual(info["neighbors"], 10)
+        self.assertEqual(sum(info["cluster_sizes"]), len(self.ids))
+        self.assertEqual(info["contrastive_reduction"], "ordered")
+        self.assertEqual(len(info["lsi_values_sha256"]), 64)
+
+    def test_contrastive_loss_and_gradient_match_source_order(self):
+        import torch
+        from pctsnet_preprocess.cell_model import ordered_contrast
+
+        # Both forward rounding and gradient accumulation affect Louvain membership.
+        rng = np.random.RandomState(4500)
+        z = torch.tensor(rng.normal(size=(17, 8)), dtype=torch.float32, requires_grad=True)
+        positive = [(i, j) for i in range(17) for j in range(i + 1, 17)]
+        negative = [(j, i) for i, j in positive[::2]]
+        reference = 0.0
+        for i, j in positive:
+            reference += torch.norm(z[i] - z[j], p=2).pow(2)
+        for i, j in negative:
+            reference += torch.relu(2.0 - torch.norm(z[i] - z[j], p=2)).pow(2)
+        reference = reference / (len(positive) + len(negative) + 1e-6)
+        value = ordered_contrast(z, positive, negative)
+        self.assertTrue(torch.equal(value, reference))
+        self.assertTrue(torch.equal(torch.autograd.grad(reference, z)[0],
+                                    torch.autograd.grad(value, z)[0]))
 
     def test_truncated_or_invalid_cell_inputs(self):
         from pctsnet_preprocess.cell_line import run_cells

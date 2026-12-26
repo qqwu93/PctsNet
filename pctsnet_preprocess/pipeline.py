@@ -40,7 +40,7 @@ def arguments(argv=None):
     p.add_argument("--lsi-seed", type=int, default=1234)
     p.add_argument("--seed", type=int, default=4500, help="Cell and peak VGAEs and Louvain")
     p.add_argument("--device", default="auto", help="auto, cpu, cuda or cuda:N")
-    p.add_argument("--threads", type=int, default=2, help="PyTorch CPU threads")
+    p.add_argument("--threads", type=int, default=1, help="PyTorch CPU threads")
     p.add_argument("--cell-epochs", type=int, default=5000, help="Maximum cell training epochs")
     p.add_argument("--resolution", type=float, default=2.0, help="Louvain resolution")
     p.add_argument("--cell-types", nargs="+", default=["all"], help="all or one or more predicted cluster IDs")

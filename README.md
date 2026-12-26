@@ -35,7 +35,7 @@ Each predicted cluster has 6,692 unique pairs, including 1,540 in both windows.
 The number of clusters and exact scores can vary by device and library version.
 The [example network preview](example/reference/pearson_pairs_preview.csv)
 contains the first three single-window and first three two-window pairs from
-cluster 0 in one synthetic CPU run (Signac 1.17.1 and PyTorch 2.7.1).
+cluster 0 in a synthetic CPU run of v0.2.0 (Signac 1.17.1 and PyTorch 2.7.1).
 Use this preview to check the file format. The demo checks software behavior
 and supplies no biological validation.
 
@@ -68,8 +68,8 @@ Alternatively, give `pctsnet-preprocess` the full executable path with `--fimo`.
 The CPU container runs the synthetic pipeline by default.
 
 ```bash
-docker build -t pctsnet:0.2.0 .
-docker run --rm pctsnet:0.2.0
+docker build -t pctsnet:0.2.1 .
+docker run --rm pctsnet:0.2.1
 ```
 
 ## Predict interactions from preprocessed data
@@ -117,6 +117,14 @@ The model, logs, diagnostics and merged networks are still saved. Use
    latent peak vectors. Each unordered pair is averaged over windows in which
    it appears, without self-pairs. An undefined correlation in any contributing
    window gives `NA`. Negative and zero scores are retained.
+
+Starting with v0.2.1, cell training accumulates the contrastive loss in
+the original edge order. This takes longer and can change cluster assignments
+relative to the batched reduction in v0.2.0. The default is one CPU thread.
+For reproducibility, compare the ordered cell and LSI checksums, software
+versions, seed, thread count, device and resolution in `cells/cell_metrics.json`.
+The Louvain cluster count is learned from the data and can differ across
+environments. Reference cell labels do not determine the cluster count.
 
 Check cluster sizes before interpreting the networks. A singleton cluster is
 retained with a warning. Tiny clusters may yield unstable results.
@@ -261,9 +269,9 @@ For Docker, mount the inputs read-only and provide a writable output directory.
 mkdir -p results
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/inputs:/in:ro" -v "$PWD/results:/results" \
-  pctsnet:0.2.0 bash /opt/pctsnet-preprocess/run_cell_line.sh /in /results/jaspar jaspar
+  pctsnet:0.2.1 bash /opt/pctsnet-preprocess/run_cell_line.sh /in /results/jaspar jaspar
 docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$PWD/results:/results" pctsnet:0.2.0 \
+  -v "$PWD/results:/results" pctsnet:0.2.1 \
   pctsnet-run --data-dir /results/jaspar --output-dir /results/run --device cpu
 ```
 

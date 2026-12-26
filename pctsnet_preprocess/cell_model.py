@@ -96,6 +96,16 @@ def sample_negatives(labels, count, rng):
     return result
 
 
+def ordered_contrast(z, positive, negative):
+    """Match the original cell model's edge order and floating-point accumulation."""
+    total = 0.0
+    for i, j in positive:
+        total += torch.norm(z[i] - z[j], p=2).pow(2)
+    for i, j in negative:
+        total += F.relu(2.0 - torch.norm(z[i] - z[j], p=2)).pow(2)
+    return total / (len(positive) + len(negative) + 1e-6)
+
+
 def train_cells(lsi, seed, device, epochs):
     """Return the final sampled latent vectors, training history, and cell graph split."""
     random.seed(seed)
@@ -116,7 +126,7 @@ def train_cells(lsi, seed, device, epochs):
     np.fill_diagonal(labels, 1.0)
     target = torch.from_numpy(labels).to(device)
     upper = sp.triu(graph, k=1, format="coo")
-    pos = torch.as_tensor(np.stack((upper.row, upper.col)), dtype=torch.long, device=device)
+    pos = np.column_stack((upper.row, upper.col)).tolist()
     off = n * n - graph.nnz
     weight = torch.tensor(off / graph.nnz, dtype=torch.float32, device=device)
     norm = n * n / (2.0 * off)
@@ -126,16 +136,13 @@ def train_cells(lsi, seed, device, epochs):
     for step in range(1, epochs + 1):
         optimizer.zero_grad()
         z, mu, log_sd, x_hat = model(x, adj)
-        negatives = sample_negatives(labels, pos.shape[1], rng)
-        neg = torch.as_tensor(negatives.T, dtype=torch.long, device=device)
+        negatives = sample_negatives(labels, len(pos), rng)
         graph_loss = norm * F.binary_cross_entropy_with_logits(z @ z.T, target, pos_weight=weight)
         feature_loss = F.mse_loss(x_hat, x)
         kl = -0.5 / n * (1 + 2 * log_sd - mu.square() - log_sd.exp().square()).sum(1).mean()
-        d_pos = torch.linalg.vector_norm(z[pos[0]] - z[pos[1]], dim=1)
-        d_neg = torch.linalg.vector_norm(z[neg[0]] - z[neg[1]], dim=1)
-        contrast = (d_pos.square().sum() + F.relu(2.0 - d_neg).square().sum()) / (
-            len(d_pos) + len(d_neg) + 1e-6
-        )
+        # A batched reduction can change the sampled embedding and the final
+        # Louvain partition even with identical inputs, seed and device.
+        contrast = ordered_contrast(z, pos, negatives.tolist())
         loss = graph_loss + 0.5 * feature_loss + 2.0 * kl + 0.6 * contrast
         value = loss.item()
         if not np.isfinite(value):
