@@ -1,7 +1,12 @@
 """Train unweighted PPI embeddings and write a text-format Word2Vec file."""
 
 import argparse
+from importlib.metadata import version
+import json
+import os
 from pathlib import Path
+import platform
+import sys
 
 import networkx as nx
 from node2vec import Node2Vec
@@ -27,6 +32,16 @@ def read_ppi(path: Path) -> nx.Graph:
 
 
 def main() -> None:
+    if os.environ.get("PCTSNET_NODE2VEC_PYTHON") and sys.version_info[:2] != (3, 12):
+        raise SystemExit("PCTSNET_NODE2VEC_PYTHON must point to Python 3.12.")
+    if version("node2vec") != "0.5.0":
+        raise SystemExit("Expected node2vec 0.5.0. Check PCTSNET_NODE2VEC_PYTHON.")
+    if sys.argv[1:] == ["--check"]:
+        names = ("node2vec", "gensim", "networkx", "numpy", "scipy",
+                 "joblib", "tqdm", "smart-open", "wrapt")
+        print(json.dumps({"python": platform.python_version(),
+                          **{name: version(name) for name in names}}))
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ppi_file", type=Path)
     parser.add_argument("output_word2vec_txt", type=Path)

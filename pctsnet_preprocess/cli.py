@@ -84,14 +84,34 @@ def validate(a):
     return inputs
 
 
-def train_node2vec(ppi, vectors, seed, workers):
-    """Run the trainer separately so node2vec.py cannot shadow the installed package."""
+def _node2vec_process(args, seed, *, capture=False):
+    """Launch the installed trainer script using the Node2Vec environment."""
+    python = os.environ.get("PCTSNET_NODE2VEC_PYTHON")
+    if not python:
+        # Older single-environment installations include node2vec in the main package.
+        if sys.version_info >= (3, 13):
+            raise ValueError(
+                "Run 'conda env create -f environment-node2vec.yml' and set "
+                "PCTSNET_NODE2VEC_PYTHON to its Python 3.12 executable. See README.md."
+            )
+        python = sys.executable
     env = dict(os.environ, PYTHONHASHSEED=str(seed), OPENBLAS_NUM_THREADS="1",
                OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
-    # A PYTHONPATH containing the repository root would also shadow node2vec.
+    # Keep the repository's node2vec.py and main-environment packages off sys.path.
     env.pop("PYTHONPATH", None)
-    subprocess.run([sys.executable, str(HERE / "train_vectors.py"), str(ppi),
-                    str(vectors), str(seed), str(workers)], env=env, check=True)
+    env.pop("PYTHONHOME", None)
+    return subprocess.run(
+        [python, "-s", str(HERE / "train_vectors.py"), *args], env=env, check=True,
+        stdout=subprocess.PIPE if capture else None, text=True,
+    )
+
+
+def node2vec_versions():
+    return json.loads(_node2vec_process(["--check"], 0, capture=True).stdout)
+
+
+def train_node2vec(ppi, vectors, seed, workers):
+    _node2vec_process([str(ppi), str(vectors), str(seed), str(workers)], seed)
 
 
 def node2vec_main():
@@ -104,7 +124,14 @@ def node2vec_main():
                    help="New Word2Vec text file")
     p.add_argument("--seed", type=int, default=4500, help="Training seed")
     p.add_argument("--workers", type=int, default=1, help="Use one for reproducibility")
+    p.add_argument("--check", action="store_true", help="Print the worker's versions without training")
     args = p.parse_args()
+    if args.check:
+        try:
+            print(json.dumps(node2vec_versions(), indent=2))
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            p.exit(1, f"Node2Vec environment check failed: {exc}\n")
+        return
     if not args.ppi.is_file():
         p.error(f"Missing PPI file: {args.ppi}. Supply the input path with --ppi.")
     if args.out.exists():
@@ -119,6 +146,8 @@ def node2vec_main():
 
 def run(a):
     inputs = validate(a)
+    # Check the worker before creating output files or starting a motif scan.
+    worker_versions = None if a.tf_vectors else node2vec_versions()
     mapping = read_mapping(a.motif_tf, a.tomtom)
     ids = validate_meme(a.motifs, mapping) if a.motifs else set(mapping)
     out = a.out
@@ -161,13 +190,17 @@ def run(a):
     # Keep only portable names and digests, not machine-specific home directories.
     r_versions = (out / "R_versions.txt").read_text(encoding="utf-8").splitlines()
     packages = {}
-    for name in ("node2vec", "gensim", "networkx", "numpy", "scipy"):
+    for name in ("networkx", "numpy", "scipy"):
         try:
             packages[name] = metadata.version(name)
         except metadata.PackageNotFoundError:
             pass
     versions = {"python": platform.python_version(), "pctsnet-preprocess": __version__,
                 **dict(zip(("R", "Matrix", "data.table"), r_versions)), **packages}
+    if worker_versions:
+        versions["node2vec"] = worker_versions["node2vec"]
+        versions["gensim"] = worker_versions["gensim"]
+        versions["node2vec_environment"] = worker_versions
     if not a.fimo_tsv:
         v = subprocess.run([a.fimo, "--version"], capture_output=True, text=True)
         versions["fimo"] = (v.stdout or v.stderr).strip().splitlines()[:1]

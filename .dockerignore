@@ -1,5 +1,6 @@
 *
 !environment.yml
+!environment-node2vec.yml
 !pyproject.toml
 !README.md
 !pctsnet_preprocess/
