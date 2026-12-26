@@ -4,6 +4,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
+from unittest.mock import patch
 
 import numpy as np
 
@@ -22,6 +23,25 @@ class CellModelTests(TestCase):
             writer = csv.writer(handle)
             writer.writerow(["cell_id", "LSI_1", "LSI_2", "LSI_3", "LSI_4"])
             writer.writerows([[cell, *vec] for cell, vec in zip(self.ids, self.data)])
+
+    def test_resolution_uses_lsi_rows_unless_overridden(self):
+        from pctsnet_preprocess import cell_line, pipeline
+
+        args = pipeline.arguments(["--data-dir", "input", "--out", "output"])
+        self.assertIsNone(args.resolution)
+        for n, override, expected in ((999, None, 1.2), (1000, None, 2.0),
+                                      (1001, None, 2.0), (549, 1.7, 1.7)):
+            with self.subTest(cells=n, override=override):
+                self.lsi.write_text("cell_id,LSI_1\n" + "".join(f"c{i},{i}\n" for i in range(n)),
+                                    encoding="utf-8")
+                out = self.root / str(n)
+                fake = (np.zeros((n, 2)), [], [], [])
+                with patch.object(cell_line, "train_cells", return_value=fake), \
+                     patch.object(cell_line, "cluster_cells", return_value=np.zeros(n, dtype=int)) as cluster:
+                    cell_line.run_cells(self.lsi, out, device="cpu", resolution=override)
+                self.assertEqual(cluster.call_args.args[2], expected)
+                metrics = json.loads((out / "cell_metrics.json").read_text())
+                self.assertEqual(metrics["resolution"], expected)
 
     def test_cell_order_and_independence_from_labels(self):
         from pctsnet_preprocess.cell_line import run_cells

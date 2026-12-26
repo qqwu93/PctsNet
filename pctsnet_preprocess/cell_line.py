@@ -80,10 +80,11 @@ def _write(path, header, rows, delimiter=","):
 
 
 def run_cells(lsi_path, output_dir, *, metadata_path=None, seed=4500, device="auto",
-              epochs=None, resolution=2.0):
+              epochs=None, resolution=None):
     """Fit the cell model without labels and return the path to cell_clusters.tsv."""
     epochs = 5000 if epochs is None else epochs
-    if not 0 <= seed < 2**32 or epochs < 1 or not np.isfinite(resolution) or resolution <= 0:
+    if (not 0 <= seed < 2**32 or epochs < 1 or
+            (resolution is not None and not 0 < resolution < float("inf"))):
         raise ValueError("Expected a 32-bit unsigned seed, positive epochs and positive resolution.")
     device = _device(device)
     out = Path(output_dir)
@@ -95,6 +96,8 @@ def run_cells(lsi_path, output_dir, *, metadata_path=None, seed=4500, device="au
     lsi = pd.read_csv(lsi_path, index_col=0).to_numpy(dtype=np.float64)
     if lsi.shape != (len(ids), len(axes)) or not np.isfinite(lsi).all():
         raise ValueError("LSI must contain only finite numeric values.")
+    if resolution is None:
+        resolution = 1.2 if lsi.shape[0] < 1000 else 2.0
     reference = None if metadata_path is None else _labels(metadata_path, ids)
     print(f"Clustering {len(ids)} cells from {lsi.shape[1]} LSI axes on {device} "
           f"with seed {seed} and Louvain resolution {resolution}.", flush=True)
@@ -160,7 +163,8 @@ def main():
     p.add_argument("--device", default="auto", help="auto, cpu, cuda or cuda:N")
     p.add_argument("--epochs", type=int, default=5000, help="Maximum cell VGAE training epochs")
     p.add_argument("--threads", type=int, default=1, help="PyTorch CPU threads")
-    p.add_argument("--resolution", type=float, default=2.0, help="Louvain resolution")
+    p.add_argument("--resolution", type=float,
+                   help="Override automatic Louvain resolution (1.2 below 1,000 cells, 2.0 otherwise)")
     args = p.parse_args()
     if args.threads < 1:
         p.error("--threads must be a positive integer.")

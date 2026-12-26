@@ -162,7 +162,10 @@ The model, logs, diagnostics and merged networks are still saved. Use
    the counts from the same filtered RDS. The original cell and peak IDs are preserved.
 2. [Cell clustering](pctsnet_preprocess/cell_line.py) uses all exported LSI
    columns, a cell VGAE with 128 hidden and 64 latent features, and Louvain
-   clustering on nonnegative cosine similarities (resolution 2). Label-based
+   clustering on nonnegative cosine similarities. The default Louvain resolution
+   is **1.2 for fewer than 1,000 cells** and **2.0 for 1,000 or more cells**,
+   using the row count of the LSI matrix. Both `pctsnet-cells` and `pctsnet-run`
+   accept an explicit `--resolution` to override this rule. Label-based
    ARI, AMI and NMI are reported only when metadata is supplied.
 3. [Feature construction](pctsnet_preprocess/contact.py) splits columns by
    predicted cluster. For each peak, each cell with a positive count contributes

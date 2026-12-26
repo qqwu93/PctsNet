@@ -42,7 +42,8 @@ def arguments(argv=None):
     p.add_argument("--device", default="auto", help="auto, cpu, cuda or cuda:N")
     p.add_argument("--threads", type=int, default=1, help="PyTorch CPU threads")
     p.add_argument("--cell-epochs", type=int, default=5000, help="Maximum cell training epochs")
-    p.add_argument("--resolution", type=float, default=2.0, help="Louvain resolution")
+    p.add_argument("--resolution", type=float,
+                   help="Override automatic Louvain resolution (1.2 below 1,000 cells, 2.0 otherwise)")
     p.add_argument("--cell-types", nargs="+", default=["all"], help="all or one or more predicted cluster IDs")
     p.add_argument("--window-size", type=int, default=500000, help="Window size in bp")
     p.add_argument("--step-size", type=int, default=250000, help="Window step in bp")
@@ -55,7 +56,8 @@ def arguments(argv=None):
     a = p.parse_args(argv)
     if (min(a.threads, a.cell_epochs, a.peak_epochs, a.lsi_dims, a.batch_size, a.k) < 1
             or not 0 <= a.lsi_seed < 2**31 or not 0 <= a.seed < 2**32 or a.patience < 0
-            or not 0 < a.resolution < float("inf") or not 0 < a.step_size <= a.window_size
+            or (a.resolution is not None and not 0 < a.resolution < float("inf"))
+            or not 0 < a.step_size <= a.window_size
             or a.min_peaks <= a.k):
         p.error("Check training settings, seeds and window sizes. min-peaks must exceed k.")
     if a.cell_types != ["all"] and not all(x.isdecimal() for x in a.cell_types):
@@ -111,6 +113,7 @@ def run(a):
     if not all((root / name).is_file() for name in outputs):
         raise RuntimeError("Missing one or more predicted networks.")
     report = {k: v for k, v in vars(a).items() if k not in ("data_dir", "output_dir", "rscript")}
+    report["resolution"] = json.loads((cells / "cell_metrics.json").read_text(encoding="utf-8"))["resolution"]
     report.update(version=__version__, device=device, clusters=ids, labels_for_evaluation=use_labels,
                   interaction_score="pearson", networks=outputs)
     (root / "pipeline.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
