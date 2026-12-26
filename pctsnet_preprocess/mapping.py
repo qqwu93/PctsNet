@@ -1,20 +1,24 @@
 """Build interpretable peak/TF links and distinct TF indices for the R aggregation."""
 from collections import defaultdict
+from contextlib import nullcontext
 import csv
 import gzip
 import math
 from .scan import open_text
 
 
-def read_mapping(names_path, tomtom_path):
+def read_mapping(names_path, tomtom_path, *, jaspar_meme=False):
     names = {}
     with open_text(names_path) as f:
         for line in f:
             fields = line.split()
             if not fields or line.lstrip().startswith("#"):
                 continue
+            if jaspar_meme and fields[0] != "MOTIF":
+                continue
             if len(fields) != 3 or fields[0] != "MOTIF":
-                raise ValueError("Expected 'MOTIF <ID> <TF>' rows in --motif-tf")
+                raise ValueError("Expected 'MOTIF <ID> <TF>' annotations. "
+                                 "Use --motif-tf if the target MEME file lacks TF names.")
             _, ident, tf = fields
             if ident in names and names[ident] != tf:
                 raise ValueError(f"Conflicting names for {ident}")
@@ -74,21 +78,24 @@ def decode_motifs(mask, motif_names):
         mask -= low_bit
 
 
-def write_links(out, peaks, masks, mapping, ids, order):
+def write_links(out, peaks, masks, mapping, ids, order, *, save_links=True):
     names = sorted(ids)
-    with (out / "motif_to_TF.tsv").open("w", encoding="utf-8", newline="\n") as f:
-        f.write("motif_id\tTF\tin_PPI\n")
-        for motif in names:
-            for tf in sorted(mapping[motif]):
-                f.write(f"{motif}\t{tf}\t{int(tf in order)}\n")
+    if save_links:
+        with (out / "motif_to_TF.tsv").open("w", encoding="utf-8", newline="\n") as f:
+            f.write("motif_id\tTF\tin_PPI\n")
+            for motif in names:
+                for tf in sorted(mapping[motif]):
+                    f.write(f"{motif}\t{tf}\t{int(tf in order)}\n")
     if not any(mapping[m].intersection(order) for m in names):
         raise ValueError("No TF name matches PPI proteins. Check species and exact ID case.")
     all_pairs = used_pairs = zero = 0
     observed = set()
     # A compact row per peak avoids materialising tens of millions of repeated peak strings.
-    with gzip.GzipFile(filename=str(out / "peak_TF.tsv.gz"), mode="wb", compresslevel=2, mtime=0) as table, \
-            (out / "embedding_indices.tsv").open("w", encoding="utf-8", newline="\n") as idx:
-        table.write(b"peak\tmotif_ids\tTFs\tTFs_in_PPI\n")
+    links = (gzip.GzipFile(filename=str(out / "peak_TF.tsv.gz"), mode="wb",
+                           compresslevel=2, mtime=0) if save_links else nullcontext())
+    with links as table, (out / "embedding_indices.tsv").open("w", encoding="utf-8", newline="\n") as idx:
+        if table is not None:
+            table.write(b"peak\tmotif_ids\tTFs\tTFs_in_PPI\n")
         idx.write("peak_index\ttf_indices\n")
         for i, mask in enumerate(masks):
             if not mask:
@@ -100,8 +107,9 @@ def write_links(out, peaks, masks, mapping, ids, order):
             all_pairs += len(tfs)
             used_pairs += len(embedded)
             zero += int(not embedded)
-            table.write(("\t".join((peaks[i], "|".join(motifs), "|".join(tfs),
-                                    "|".join(embedded))) + "\n").encode("utf-8"))
+            if table is not None:
+                table.write(("\t".join((peaks[i], "|".join(motifs), "|".join(tfs),
+                                        "|".join(embedded))) + "\n").encode("utf-8"))
             positions = sorted(order[t] for t in embedded)
             idx.write(f"{i+1}\t{','.join(map(str, positions)) or '0'}\n")
     if used_pairs == 0:

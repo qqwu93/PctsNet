@@ -21,3 +21,4 @@ pairs_*.csv.gz
 !/data/GM12878/pairs_1.csv.gz
 /demo/
 /run/
+/work/

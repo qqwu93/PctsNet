@@ -1,6 +1,6 @@
 # PctsNet
 
-[中文说明](README_zh.md) · [Package versions](PACKAGE_VERSIONS.md) · [Installation](#install-and-verify) · [Earlier scripts](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
+[中文说明](README_zh.md) · [Package versions](PACKAGE_VERSIONS.md) · [Preprocessing](#preprocessing) · [Installation](#install-and-verify) · [Earlier scripts](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
 
 PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak interaction network for each cluster. It scores peak pairs using the Pearson correlation between their learned representations.
 
@@ -10,6 +10,99 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
+
+<a name="preprocessing"></a>
+
+## Preprocessing from a count matrix to peak embeddings
+
+[Install the current package](#install-and-verify) first. Start at the repository root and use the same Bash session throughout. Substitute your own paths for the example paths. Install bedtools, HOMER with hg19, and MEME Suite separately. Run the external commands below yourself. PctsNet reads their outputs.
+
+### 1. Filter the count matrix
+
+Rows in `count_matrix.RDS` represent peaks and columns represent cells. This command calls [filter.R](pctsnet_preprocess/filter.R) and creates the working directory `work/`.
+
+```bash
+pctsnet-filter --counts data/cell_line/count_matrix.RDS --out work
+cd work
+```
+
+`peak_filter.txt` contains one peak ID per line for the next step. The final step reuses the filtered matrix in `count_matrix_filter.RDS`. To include cell labels, add `--metadata data/cell_line/metadata.tsv` to the first command.
+
+### 2. Prepare BED intervals and extract peak sequences
+
+Split each peak ID, such as `chr1:10292-10791`, into three tab-separated fields for chromosome, start and end.
+
+```bash
+sed 's/[:-]/\t/g' peak_filter.txt > peak.bed
+```
+
+This command only changes delimiters. It assumes zero-based, half-open BED coordinates and chromosome names without hyphens. Replace `male.hg19.fa` with the path to your reference genome FASTA.
+
+```bash
+bedtools getfasta -fi male.hg19.fa -bed peak.bed -fo peak_seq.txt
+```
+
+[bedtools getfasta](https://bedtools.readthedocs.io/en/latest/content/tools/getfasta.html) writes peak sequences in FASTA format to `peak_seq.txt` for the motif converter and FIMO.
+
+### 3. Discover motifs with HOMER and convert them to MEME format
+
+```bash
+findMotifsGenome.pl peak.bed hg19 homer_result -len 8,10,12
+```
+
+[HOMER](https://homer.ucsd.edu/homer/ngs/peakMotifs.html) writes `homer_result/homerMotifs.all.motifs` in its native format. Convert this file to MEME format before using FIMO and Tomtom.
+
+```bash
+pctsnet-homer2meme --work-dir .
+```
+
+The [converter](pctsnet_preprocess/homer_to_meme.py) estimates background base frequencies from `peak_seq.txt`, numbers motifs in file order and writes `homerMotifs.all.meme`. Both commands below use this file so that their motif IDs agree.
+
+### 4. Scan the peak sequences with FIMO
+
+```bash
+fimo --oc fimo_scan --parse-genomic-coord homerMotifs.all.meme peak_seq.txt
+```
+
+[FIMO](https://meme-suite.org/meme/doc/fimo.html) writes motif hits to `fimo_scan/fimo.tsv`. PctsNet matches the genomic positions of these hits to `peak.bed` to link peaks to motifs.
+
+### 5. Match discovered motifs to JASPAR with Tomtom
+
+```bash
+JASPAR=/path/to/JASPAR2022_CORE_vertebrates_non-redundant_v2.meme
+tomtom --oc tomtom_result homerMotifs.all.meme "$JASPAR"
+```
+
+[Tomtom](https://meme-suite.org/meme/doc/tomtom.html) writes motif matches to `tomtom_result/tomtom.tsv`. PctsNet joins `Query_ID` to FIMO's `motif_id` and looks up each `Target_ID` in the same JASPAR file to recover TF names. Each motif can map to multiple TFs.
+
+### 6. Link peaks to TFs and build 16-dimensional peak embeddings
+
+Supply a protein interaction table with columns `protein1` and `protein2`. The command reads the previous outputs from `--work-dir .` and reuses the `JASPAR` variable from step 5.
+
+```bash
+pctsnet-embed --work-dir . --jaspar "$JASPAR" \
+  --ppi /path/to/protein_protein.txt --out ../results_train
+cd ..
+```
+
+The [preprocessing code](pctsnet_preprocess/stages.py) retains peaks with FIMO hits, trains 16-dimensional TF vectors using Node2Vec and sums the distinct TF vectors for each peak. Individual peaks without usable TF vectors receive a zero vector. The command stops if there are no usable matches anywhere in the dataset.
+
+| File in `results_train/` | Contents |
+|---|---|
+| `count_matrix_filter2.RDS` | Count matrix restricted to peaks with motif hits |
+| `peak_embedding.csv` | Peak ID and 16 features in matrix row order |
+| `metadata_filter.tsv` | Cell labels in matrix column order, only if supplied in step 1 |
+
+| Option | Purpose |
+|---|---|
+| `pctsnet-filter --min-peak 10 --min-cell 200` | Minimum original row and column sums, shown with defaults |
+| `--matched-only` | Keep only peaks with a FIMO hit matching a JASPAR motif via Tomtom |
+| `--save-links` | Also save `motif_to_TF.tsv` and `peak_TF.tsv.gz` |
+| `--save-report` | Also save counts and software versions to `run.json` |
+| `--motif-tf FILE` | Replace `--jaspar` with a `MOTIF ID TF` annotation file if the JASPAR database lacks TF names |
+| `--tf-vectors FILE` | Reuse 16-dimensional Word2Vec text vectors for the PPI network and skip Node2Vec training |
+
+To reuse files in other locations, pass `--filtered-counts`, `--bed`, `--fimo-tsv` and `--tomtom` individually. The work directory is preserved. Choose a new or empty directory for each `--out`.
 
 ## Install and verify
 
@@ -54,49 +147,16 @@ docker run --rm pctsnet:0.2.1
 
 ## Example 1. Cell-line clustering and network prediction
 
-Rows of `count_matrix.RDS` represent peaks and columns represent cells. The cell IDs in `metadata.tsv` must match the matrix columns. Reference labels are used only for evaluation.
-
-### Prepare the inputs
-
-Copy the supplied files into a working directory. Add the study-specific motif files and protein interaction network for your chosen mode.
+Use the `results_train/` directory from [preprocessing](#preprocessing). If you already have `count_matrix_filter2.RDS` and `peak_embedding.csv` with matching peak IDs in the same order, pass their directory to `--data-dir`. The optional `metadata_filter.tsv` supplies labels for evaluation.
 
 ```bash
-mkdir -p inputs
-cp data/cell_line/count_matrix.RDS data/cell_line/metadata.tsv inputs/
-```
-
-All modes use `motif_TF.txt` and `protein_protein.txt` in `inputs/`. The PPI file must have headers `protein1` and `protein2`. The [launcher](run_cell_line.sh) expects the following additional files.
-
-| Mode | Additional inputs |
-|---|---|
-| `jaspar` | `JASPAR2022_CORE_vertebrates_non-redundant_v2.meme` and `peak_seq.txt` in FASTA format |
-| `homer` | `homer_results/homerMotifs_biduishang.all_change.all_change`, `tomtom_cell_line/tomtom.tsv` and `peak_seq.txt` |
-| `train` | The HOMER motifs and Tomtom table above, plus saved `fimo_scan/fimo.tsv` in place of the FASTA |
-| `replay` | The `train` inputs and saved `node2vec_embeddings.txt` for checking archived preprocessing results |
-
-Use the same genome assembly, peak identifiers and motif release throughout. For fresh scans with `jaspar` or `homer`, install FIMO separately if using Conda.
-
-```bash
-conda create -y -n pctsnet-fimo -c conda-forge -c bioconda python=3.10 meme=5.5.2
-export PATH="$PATH:$(conda run -n pctsnet-fimo which fimo | xargs dirname)"
-```
-
-### Run the pipeline
-
-This example reuses saved HOMER hits and trains new 16-dimensional TF embeddings. Replace `train` with your chosen mode. Use fresh output directories.
-
-```bash
-bash run_cell_line.sh inputs results_train train
 pctsnet-run --data-dir results_train --output-dir run --device auto --seed 4500
 ```
-
-If you already have `count_matrix_filter2.RDS` and `peak_embedding.csv` with matching peak IDs, run only the second command with their directory. Include `metadata_filter.tsv` for label-based metrics.
 
 PctsNet performs [Signac LSI](pctsnet_preprocess/signac_to_python.R) and [cell clustering](pctsnet_preprocess/cell_line.py). For each cluster, it [combines peak features with the mean embedding of accessible cells](pctsnet_preprocess/contact.py) and [trains a shared peak model across windows](pctsnet_preprocess/peak_embedding_GCN_per_type.py). Scores for repeated peak pairs are averaged across windows.
 
 | Output | Contents |
 |---|---|
-| `results_train/run.json` | Preprocessing settings, software versions and checksums |
 | `run/lsi/` | LSI coordinates and aligned counts |
 | `run/cells/` | Predicted clusters, cell embeddings and evaluation metrics |
 | `run/windows/` | Per-cluster matrices and window inputs |
@@ -107,14 +167,14 @@ PctsNet performs [Signac LSI](pctsnet_preprocess/signac_to_python.R) and [cell c
 <summary>Run individual stages or train TF vectors separately</summary>
 
 ```bash
-pctsnet-node2vec --ppi inputs/protein_protein.txt --out tf_vectors.txt
+pctsnet-node2vec --ppi /path/to/protein_protein.txt --out tf_vectors.txt
 pctsnet-lsi --counts results_train/count_matrix_filter2.RDS --metadata results_train/metadata_filter.tsv --out stages/lsi
 pctsnet-cells --lsi stages/lsi/signac_reductions.csv --metadata stages/lsi/signac_metadata.tsv --out stages/cells
 pctsnet-windows --counts stages/lsi/signac_counts.csv --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
 pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto
 ```
 
-Use `pctsnet-preprocess --help` and `pctsnet-run --help` for other input formats, device options and training settings.
+Use `pctsnet-embed --help` and `pctsnet-run --help` for other input formats, device options and training settings.
 
 </details>
 

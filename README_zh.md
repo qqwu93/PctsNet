@@ -1,6 +1,6 @@
 # PctsNet
 
-[English](README.md) · [软件包版本清单](PACKAGE_VERSIONS.md) · [安装和验证](#安装和验证) · [旧版完整脚本](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
+[English](README.md) · [软件包版本清单](PACKAGE_VERSIONS.md) · [预处理](#preprocessing) · [安装和验证](#安装和验证) · [旧版完整脚本](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
 
 PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇构建峰互作网络，并用峰嵌入之间的 Pearson 相关系数作为互作得分。
 
@@ -10,6 +10,99 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
 
 两个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
+
+<a name="preprocessing"></a>
+
+## 预处理 · 从计数矩阵生成峰嵌入
+
+先按[安装说明](#安装和验证)安装当前版本。从仓库根目录开始，在同一个 Bash 终端依次执行以下命令。请将示例路径替换为自己的文件路径。bedtools、HOMER（含 hg19 数据）和 MEME Suite 需要单独准备。下面的外部命令由用户执行，PctsNet 直接读取其输出。
+
+### 1. 过滤计数矩阵
+
+`count_matrix.RDS` 的行为峰，列为细胞。下列命令调用 [filter.R](pctsnet_preprocess/filter.R)，生成新的工作目录 `work/`。
+
+```bash
+pctsnet-filter --counts data/cell_line/count_matrix.RDS --out work
+cd work
+```
+
+`peak_filter.txt` 每行保存一个峰 ID，供下一步生成 BED 文件。`count_matrix_filter.RDS` 保存初筛矩阵，最后一步会自动读取它。若有细胞标签，可在第一条命令中加上 `--metadata data/cell_line/metadata.tsv`。
+
+### 2. 生成 BED 文件并提取峰序列
+
+将 `chr1:10292-10791` 这样的峰 ID 拆成以制表符分隔的染色体、起点和终点三列。
+
+```bash
+sed 's/[:-]/\t/g' peak_filter.txt > peak.bed
+```
+
+此命令只更换分隔符。请确认原始坐标已采用 BED 的左闭右开、起点从 0 计数的约定，且染色体名称不含连字符。将 `male.hg19.fa` 替换为参考基因组 FASTA 的实际路径。
+
+```bash
+bedtools getfasta -fi male.hg19.fa -bed peak.bed -fo peak_seq.txt
+```
+
+[bedtools getfasta](https://bedtools.readthedocs.io/en/latest/content/tools/getfasta.html) 将峰序列写入 FASTA 格式的 `peak_seq.txt`，供格式转换和 FIMO 使用。
+
+### 3. 用 HOMER 发现 motif 并转换格式
+
+```bash
+findMotifsGenome.pl peak.bed hg19 homer_result -len 8,10,12
+```
+
+[HOMER](https://homer.ucsd.edu/homer/ngs/peakMotifs.html) 输出的 `homer_result/homerMotifs.all.motifs` 采用 HOMER 原生格式。使用 FIMO 和 Tomtom 前，先将其转换为 MEME 格式。
+
+```bash
+pctsnet-homer2meme --work-dir .
+```
+
+[转换程序](pctsnet_preprocess/homer_to_meme.py) 从 `peak_seq.txt` 计算背景碱基频率，按文件顺序为 motif 编号，生成 `homerMotifs.all.meme`。后面两个命令共用这个文件，保证 motif ID 一致。
+
+### 4. 用 FIMO 扫描峰序列
+
+```bash
+fimo --oc fimo_scan --parse-genomic-coord homerMotifs.all.meme peak_seq.txt
+```
+
+[FIMO](https://meme-suite.org/meme/doc/fimo.html) 将 motif 的命中位置写入 `fimo_scan/fimo.tsv`。后续程序将这些位置与 `peak.bed` 对照，得到峰与 motif 的对应关系。
+
+### 5. 用 Tomtom 匹配 JASPAR
+
+```bash
+JASPAR=/path/to/JASPAR2022_CORE_vertebrates_non-redundant_v2.meme
+tomtom --oc tomtom_result homerMotifs.all.meme "$JASPAR"
+```
+
+[Tomtom](https://meme-suite.org/meme/doc/tomtom.html) 将 HOMER motif 与 JASPAR 参考 motif 的匹配结果写入 `tomtom_result/tomtom.tsv`。最后一步用 `Query_ID` 关联 FIMO 的 `motif_id`，再用 `Target_ID` 从同一份 JASPAR 文件读取 TF 名称。一个 motif 可以对应多个 TF。
+
+### 6. 生成峰与 TF 的对应关系及 16 维峰嵌入
+
+准备两列表头为 `protein1` 和 `protein2` 的蛋白质互作网络。下列命令通过 `--work-dir .` 自动读取前面的文件，复用上一步的 `JASPAR` 变量。
+
+```bash
+pctsnet-embed --work-dir . --jaspar "$JASPAR" \
+  --ppi /path/to/protein_protein.txt --out ../results_train
+cd ..
+```
+
+[预处理程序](pctsnet_preprocess/stages.py)保留有 FIMO 命中的峰，调用 Node2Vec 学习 16 维 TF 向量，再将每个峰对应的不同 TF 向量求和。单个峰没有可用的 TF 向量时，其嵌入为零向量。若整个数据集都没有可用的匹配，程序会报错。
+
+| `results_train/` 中的文件 | 内容 |
+|---|---|
+| `count_matrix_filter2.RDS` | 保留有 motif 命中的峰后的计数矩阵 |
+| `peak_embedding.csv` | 峰 ID 和 16 个特征列，行顺序与矩阵一致 |
+| `metadata_filter.tsv` | 仅在第一步提供标签时生成，顺序与矩阵列一致 |
+
+| 可选参数 | 作用 |
+|---|---|
+| `pctsnet-filter --min-peak 10 --min-cell 200` | 设置初筛时的最小行和、最小列和，所示为默认值 |
+| `--matched-only` | 仅保留至少有一个命中 motif 能在 Tomtom 中匹配到 JASPAR 的峰 |
+| `--save-links` | 额外保存 `motif_to_TF.tsv` 和 `peak_TF.tsv.gz` |
+| `--save-report` | 额外保存含统计信息和软件版本的 `run.json` |
+| `--motif-tf FILE` | 当 JASPAR 缺少 TF 名称时，代替 `--jaspar` 传入每行格式为 `MOTIF ID TF` 的注释文件 |
+| `--tf-vectors FILE` | 复用与 PPI 对应的 16 维 Word2Vec 文本向量，跳过 Node2Vec 训练 |
+
+已有中间文件时，可用 `--filtered-counts`、`--bed`、`--fimo-tsv` 和 `--tomtom` 分别指定路径。程序保留工作目录中的原始文件。请为 `--out` 指定新目录或空目录。
 
 ## 安装和验证
 
@@ -54,49 +147,16 @@ docker run --rm pctsnet:0.2.1
 
 ## 示例一 · cell_line 细胞系的聚类与互作预测
 
-`count_matrix.RDS` 的行为峰，列为细胞。`metadata.tsv` 的细胞 ID 应与矩阵列名对应。参考标签仅用于评估聚类结果。
-
-### 准备输入
-
-将仓库提供的文件复制到工作目录，并按所选模式补充对应的 Motif 文件和蛋白质互作网络。
+将[预处理](#preprocessing)输出的 `results_train/` 作为输入。若已有行顺序一致的 `count_matrix_filter2.RDS` 和 `peak_embedding.csv`，可直接通过 `--data-dir` 指定其所在目录。`metadata_filter.tsv` 仅用于基于标签的聚类评估。
 
 ```bash
-mkdir -p inputs
-cp data/cell_line/count_matrix.RDS data/cell_line/metadata.tsv inputs/
-```
-
-所有模式都需要在 `inputs/` 中提供 `motif_TF.txt` 和 `protein_protein.txt`。蛋白质互作文件的列名为 `protein1` 和 `protein2`。[启动脚本](run_cell_line.sh)还会根据模式读取下列文件。
-
-| 模式 | 需要补充的文件 |
-|---|---|
-| `jaspar` | `JASPAR2022_CORE_vertebrates_non-redundant_v2.meme` 和 FASTA 格式的 `peak_seq.txt` |
-| `homer` | `homer_results/homerMotifs_biduishang.all_change.all_change`、`tomtom_cell_line/tomtom.tsv` 和 `peak_seq.txt` |
-| `train` | 沿用上述 HOMER Motif 和 Tomtom 表，用已有的 `fimo_scan/fimo.tsv` 替代 FASTA |
-| `replay` | 在 `train` 输入的基础上提供 `node2vec_embeddings.txt`，用于核对历史预处理结果 |
-
-请确保参考基因组、峰 ID 和 Motif 数据库版本一致。使用 Conda 并选择 `jaspar` 或 `homer` 模式重新扫描时，还需单独安装 FIMO。
-
-```bash
-conda create -y -n pctsnet-fimo -c conda-forge -c bioconda python=3.10 meme=5.5.2
-export PATH="$PATH:$(conda run -n pctsnet-fimo which fimo | xargs dirname)"
-```
-
-### 运行流程
-
-下面以复用 HOMER 命中结果、重新训练 16 维 TF 向量为例。可按需替换 `train`，每次运行请指定新的输出目录。
-
-```bash
-bash run_cell_line.sh inputs results_train train
 pctsnet-run --data-dir results_train --output-dir run --device auto --seed 4500
 ```
-
-如果已有峰 ID 对应的 `count_matrix_filter2.RDS` 和 `peak_embedding.csv`，只需在第二条命令中指定它们所在的目录。需要评估聚类时，可在该目录中提供 `metadata_filter.tsv`。
 
 PctsNet 先使用 [Signac 进行 LSI 降维](pctsnet_preprocess/signac_to_python.R)，再进行[细胞聚类](pctsnet_preprocess/cell_line.py)。在每个簇内，程序将[峰特征与该峰可及的细胞嵌入均值拼接](pctsnet_preprocess/contact.py)，随后使用[簇内所有窗口共享的模型](pctsnet_preprocess/peak_embedding_GCN_per_type.py)预测互作。同一峰对在不同窗口中的得分取平均值。
 
 | 输出 | 内容 |
 |---|---|
-| `results_train/run.json` | 预处理参数、软件版本与文件校验值 |
 | `run/lsi/` | LSI 坐标和对齐后的计数矩阵 |
 | `run/cells/` | 预测簇、细胞嵌入及评估指标 |
 | `run/windows/` | 每个簇的子矩阵和窗口输入 |
@@ -107,14 +167,14 @@ PctsNet 先使用 [Signac 进行 LSI 降维](pctsnet_preprocess/signac_to_python
 <summary>分步运行或单独训练 TF 向量</summary>
 
 ```bash
-pctsnet-node2vec --ppi inputs/protein_protein.txt --out tf_vectors.txt
+pctsnet-node2vec --ppi /path/to/protein_protein.txt --out tf_vectors.txt
 pctsnet-lsi --counts results_train/count_matrix_filter2.RDS --metadata results_train/metadata_filter.tsv --out stages/lsi
 pctsnet-cells --lsi stages/lsi/signac_reductions.csv --metadata stages/lsi/signac_metadata.tsv --out stages/cells
 pctsnet-windows --counts stages/lsi/signac_counts.csv --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
 pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto
 ```
 
-使用 `pctsnet-preprocess --help` 和 `pctsnet-run --help` 查看输入格式、运行设备和训练参数。
+使用 `pctsnet-embed --help` 和 `pctsnet-run --help` 查看输入格式、运行设备和训练参数。
 
 </details>
 

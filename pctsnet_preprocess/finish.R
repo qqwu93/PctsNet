@@ -6,11 +6,32 @@ suppressPackageStartupMessages({
 })
 setDTthreads(1L)
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 1L) stop("Usage: finish.R OUT")
+compact <- length(args) == 6L && args[2L] == "--compact"
+if (length(args) != 1L && !compact) {
+  stop("Usage: finish.R OUT [--compact FILTERED_RDS BED VECTORS METADATA_OR_DASH]")
+}
 out <- function(name) file.path(args[1L], name)
 
-counts <- readRDS(out("count_matrix_filter.RDS"))
-vec_file <- out("node2vec_embeddings.txt")
+counts <- readRDS(if (compact) args[3L] else out("count_matrix_filter.RDS"))
+if (compact) {
+  # embedding_indices.tsv refers to positions in the BED file, not arbitrary peak IDs.
+  bed <- fread(args[4L], header = FALSE, sep = "\t", colClasses = "character",
+               quote = "", na.strings = NULL)
+  if (ncol(bed) != 3L || !identical(rownames(counts), paste0(bed$V1, ":", bed$V2, "-", bed$V3))) {
+    stop("BED coordinates and filtered matrix row names must match in the same order")
+  }
+  if (args[6L] != "-") {
+    meta <- read.delim(args[6L], header = TRUE, row.names = 1L, check.names = FALSE,
+                       colClasses = "character", na.strings = NULL, quote = "", comment.char = "")
+    if (!identical(rownames(meta), colnames(counts))) {
+      stop("Filtered metadata rows must match the matrix columns in the same order")
+    }
+    if (!file.copy(args[6L], out("metadata_filter.tsv"))) stop("Cannot copy filtered metadata")
+  }
+  writeLines(c(as.character(getRversion()), getNamespaceVersion("Matrix"),
+               getNamespaceVersion("data.table")), out("R_versions.txt"))
+}
+vec_file <- if (compact) args[5L] else out("node2vec_embeddings.txt")
 header <- scan(vec_file, what = integer(), nlines = 1L, quiet = TRUE)
 if (length(header) != 2L || anyNA(header) || any(header <= 0L)) {
   stop("Expected a word2vec text header with the number of TFs and vector dimension")
@@ -71,11 +92,13 @@ write_peak_csv <- function(x, path) {
   }
 }
 
-saveRDS(removed, out("no_motif_peaks_index.RDS"))
-saveRDS(rownames(counts)[removed], out("no_motif_peaks.RDS"))
+if (!compact) {
+  saveRDS(removed, out("no_motif_peaks_index.RDS"))
+  saveRDS(rownames(counts)[removed], out("no_motif_peaks.RDS"))
+  write_peak_csv(final_counts, out("count_matrix_filter2.csv"))
+  saveRDS(peak_emb, out("peak_embedding.RDS"))
+}
 saveRDS(final_counts, out("count_matrix_filter2.RDS"))
-write_peak_csv(final_counts, out("count_matrix_filter2.csv"))
-saveRDS(peak_emb, out("peak_embedding.RDS"))
 write_peak_csv(peak_emb, out("peak_embedding.csv"))
 
 stats_path <- out("matrix_stats.tsv")

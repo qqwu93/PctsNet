@@ -91,7 +91,7 @@ def prepare_fasta(peaks, target, mode, coords, peak_fasta=None, genome=None):
             out.write(f">{name}\n{seq}\n")
 
 
-def validate_meme(path, mapping):
+def validate_meme(path, mapping=None):
     ids = []
     matrices = 0
     with open_text(path) as f:
@@ -106,7 +106,7 @@ def validate_meme(path, mapping):
     if not ids or len(ids) != matrices or len(set(ids)) != len(ids):
         raise ValueError("Use a MEME motif file with a probability matrix for each ID. "
                          "motif_TF.txt alone is a name map.")
-    unknown = set(ids).difference(mapping)
+    unknown = set(ids).difference(mapping) if mapping is not None else set()
     if unknown:
         raise ValueError(f"{len(unknown)} motif IDs lack TF mappings, e.g. {sorted(unknown)[:4]}. "
                          "Check motif release or supply the corresponding --tomtom for HOMER.")

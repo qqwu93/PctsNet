@@ -7,8 +7,9 @@ suppressPackageStartupMessages({
 setDTthreads(1L)
 
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 5L) {
-  stop("Usage: filter.R COUNT_RDS METADATA_OR_DASH OUT MIN_PEAK MIN_CELL")
+compact <- length(args) == 6L && args[6L] == "--compact"
+if (length(args) != 5L && !compact) {
+  stop("Usage: filter.R COUNT_RDS METADATA_OR_DASH OUT MIN_PEAK MIN_CELL [--compact]")
 }
 out <- function(name) file.path(args[3L], name)
 if (!dir.exists(args[3L])) stop("Output directory does not exist: ", args[3L])
@@ -61,6 +62,9 @@ keep_cells <- colSums(counts) >= limits[2L]
 if (!any(keep_peaks) || !any(keep_cells)) {
   stop("Count filters retained no peaks or no cells. Check the thresholds and input.")
 }
+if (compact && any(ends[keep_peaks] <= starts[keep_peaks])) {
+  stop("BED intervals for sequence extraction require start < end")
+}
 counts <- counts[keep_peaks, keep_cells, drop = FALSE]
 
 if (args[2L] != "-") {
@@ -80,13 +84,15 @@ if (args[2L] != "-") {
 
 saveRDS(counts, out("count_matrix_filter.RDS"))
 writeLines(rownames(counts), out("peak_filter.txt"))
-bed <- data.table(chrom = parts[[1L]][keep_peaks], start = coords[[1L]][keep_peaks],
-                  end = coords[[2L]][keep_peaks])
-fwrite(bed, out("peak.bed"), sep = "\t", col.names = FALSE, quote = FALSE)
-stats <- data.table(metric = c("input_peaks", "input_cells", "filtered_peaks", "filtered_cells"),
-                    value = c(input_dim, dim(counts)))
-fwrite(stats, out("matrix_stats.tsv"), sep = "\t")
-writeLines(c(as.character(getRversion()), getNamespaceVersion("Matrix"),
-             getNamespaceVersion("data.table")), out("R_versions.txt"))
+if (!compact) {
+  bed <- data.table(chrom = parts[[1L]][keep_peaks], start = coords[[1L]][keep_peaks],
+                    end = coords[[2L]][keep_peaks])
+  fwrite(bed, out("peak.bed"), sep = "\t", col.names = FALSE, quote = FALSE)
+  stats <- data.table(metric = c("input_peaks", "input_cells", "filtered_peaks", "filtered_cells"),
+                      value = c(input_dim, dim(counts)))
+  fwrite(stats, out("matrix_stats.tsv"), sep = "\t")
+  writeLines(c(as.character(getRversion()), getNamespaceVersion("Matrix"),
+               getNamespaceVersion("data.table")), out("R_versions.txt"))
+}
 message(sprintf("Count filtering: %d x %d -> %d x %d (peaks x cells)",
                 input_dim[1L], input_dim[2L], nrow(counts), ncol(counts)))

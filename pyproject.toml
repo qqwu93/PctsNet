@@ -28,6 +28,9 @@ models = [
 ]
 
 [project.scripts]
+pctsnet-filter = "pctsnet_preprocess.stages:filter_main"
+pctsnet-homer2meme = "pctsnet_preprocess.homer_to_meme:main"
+pctsnet-embed = "pctsnet_preprocess.stages:embed_main"
 pctsnet-preprocess = "pctsnet_preprocess.cli:main"
 pctsnet-node2vec = "pctsnet_preprocess.cli:node2vec_main"
 pctsnet-lsi = "pctsnet_preprocess.pipeline:lsi_main"
