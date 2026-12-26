@@ -21,12 +21,25 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 
 `count_matrix.RDS` 的行为峰，列为细胞。下列命令调用 [filter.R](pctsnet_preprocess/filter.R)，生成新的工作目录 `work/`。
 
+以下两条过滤命令**任选一条**。
+
+**仅提供计数矩阵**
+
 ```bash
 pctsnet-filter --counts data/cell_line/count_matrix.RDS --out work
-cd work
 ```
 
-`peak_filter.txt` 每行保存一个峰 ID，供下一步生成 BED 文件。`count_matrix_filter.RDS` 保存初筛矩阵，最后一步会自动读取它。若有细胞标签，可在第一条命令中加上 `--metadata data/cell_line/metadata.tsv`。
+**同时提供计数矩阵和细胞标签**
+
+```bash
+pctsnet-filter --counts data/cell_line/count_matrix.RDS --metadata data/cell_line/metadata.tsv --out work
+```
+
+两种方式都会生成 `work/peak_filter.txt` 和 `work/count_matrix_filter.RDS`。提供 `--metadata` 后，还会生成 `work/metadata_filter.tsv`，只保留通过过滤的细胞，并按过滤后矩阵的列顺序排列。过滤完成后，进入工作目录继续下一步。
+
+```bash
+cd work
+```
 
 ### 2. 生成 BED 文件并提取峰序列
 

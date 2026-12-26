@@ -21,12 +21,25 @@ The examples are independent. For the PCHi-C comparison, skip directly to [GM128
 
 Rows in `count_matrix.RDS` represent peaks and columns represent cells. This command calls [filter.R](pctsnet_preprocess/filter.R) and creates the working directory `work/`.
 
+**Choose one** of the two filtering commands below.
+
+**Count matrix only**
+
 ```bash
 pctsnet-filter --counts data/cell_line/count_matrix.RDS --out work
-cd work
 ```
 
-`peak_filter.txt` contains one peak ID per line for the next step. The final step reuses the filtered matrix in `count_matrix_filter.RDS`. To include cell labels, add `--metadata data/cell_line/metadata.tsv` to the first command.
+**Count matrix and cell labels**
+
+```bash
+pctsnet-filter --counts data/cell_line/count_matrix.RDS --metadata data/cell_line/metadata.tsv --out work
+```
+
+Both commands produce `work/peak_filter.txt` and `work/count_matrix_filter.RDS`. With `--metadata`, the command also writes `work/metadata_filter.tsv` with one row per retained cell in matrix column order. After filtering, enter the working directory.
+
+```bash
+cd work
+```
 
 ### 2. Prepare BED intervals and extract peak sequences
 
