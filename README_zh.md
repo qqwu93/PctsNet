@@ -17,6 +17,8 @@ PctsNet 对细胞进行聚类，为每个预测簇单独训练一个峰图模型
 
 ## 安装和验证
 
+[Conda 环境](environment.yml)和 [Docker 镜像](Dockerfile)中，PctsNet 主程序使用 **Python 3.13.5** 和 **R 4.4.2**。如果已安装旧版 `pctsnet` 环境，可将下面两条 Conda 命令分别换成 `conda env create -n pctsnet-313 -f environment.yml` 和 `conda activate pctsnet-313`，保留原环境。
+
 下面的命令用于 Linux x86-64 CPU 环境。若使用 GPU，请先安装与服务器 CUDA 环境兼容的 PyTorch，跳过下面安装 CPU 版 torch 的一行。安装包沿用名称 `pctsnet-preprocess`，完整运行需要安装 `[models]`。
 
 ```bash
@@ -24,14 +26,17 @@ git clone https://github.com/qqwu93/PctsNet.git
 cd PctsNet
 conda env create -f environment.yml
 conda activate pctsnet
+python --version
+Rscript --version
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
 python -m pip install --no-build-isolation '.[models]'
+python -m pip check
 bash example/run_pipeline_demo.sh demo
 ```
 
 示例自动生成 120 个 peak、64 个细胞和模拟的 FIMO 命中记录。为缩短验证时间，仅在该示例中使用 10 个 LSI 分量、最多 160 轮细胞训练和 3 轮峰训练。脚本按预测簇核对子矩阵、拼接维度以及每一对峰的 Pearson 得分。每个簇应有 6,692 个不同峰对，其中 1,540 个峰对出现在两个窗口里。看到 `PASS` 表示接口测试通过。不同运行环境下预测的簇数和具体分值可能不同。合成结果只用于检验程序。[互作表示例](example/reference/pearson_pairs_preview.csv)摘自 0.2.0 版的一次合成数据 CPU 运行，展示第 0 簇中分别来自一个窗口和两个窗口的各三条记录。
 
-如需从 DNA 序列重新运行 FIMO，建议将 MEME Suite 安装到独立环境。使用已有命中结果时可跳过这一步。
+如需从 DNA 序列重新运行 FIMO，请将 MEME Suite 5.5.2 安装到独立环境。只有这个独立环境使用 Python 3.10。将 FIMO 添加到搜索路径时，请保持 PctsNet 主环境处于激活状态。使用已有命中结果时可跳过这一步。
 
 ```bash
 conda create -y -n pctsnet-fimo -c conda-forge -c bioconda python=3.10 meme=5.5.2
@@ -162,6 +167,8 @@ pctsnet-node2vec --ppi example/protein_protein.txt --out demo_vectors.txt
 ```
 
 示例输出的首行为 `3 16`，表示 3 个蛋白质，每个向量 16 维。使用自己的数据时，可以在存放 `protein_protein.txt` 的目录直接运行 `pctsnet-node2vec`。仓库根目录下也可运行 `python node2vec.py`。默认输出为 `node2vec_embeddings.txt`。需要重新运行时请用 `--out` 指定新文件名。
+
+Python 3.13 环境使用 NumPy 2.2.6、SciPy 1.15.3、Gensim 4.4.0 和 node2vec 0.4.3。Python 3.10–3.12 环境保留原有依赖，其中 node2vec 0.5.0 要求 NumPy 版本低于 2。两套环境均生成 16 维向量。即使随机种子相同，不同版本生成的随机游走序列也可能不同。比较多次实验时，建议统一环境或使用同一份已保存的 TF 向量。
 
 ### 选择研究数据的运行模式
 

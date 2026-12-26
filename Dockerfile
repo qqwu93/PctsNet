@@ -7,6 +7,9 @@ ENV PATH="${PATH}:/opt/conda/envs/fimo/bin"
 ARG MAMBA_DOCKERFILE_ACTIVATE=1
 WORKDIR /tmp
 COPY --chown=$MAMBA_USER:$MAMBA_USER . /opt/pctsnet-preprocess
-RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 && \
-    python -m pip install --no-cache-dir --no-build-isolation '/opt/pctsnet-preprocess[models]'
+RUN python -c "import sys; assert sys.version_info[:3] == (3, 13, 5)" && \
+    Rscript --vanilla -e "stopifnot(as.character(getRversion()) == '4.4.2')" && \
+    python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 && \
+    python -m pip install --no-cache-dir --no-build-isolation '/opt/pctsnet-preprocess[models]' && \
+    python -m pip check
 CMD ["bash", "/opt/pctsnet-preprocess/example/run_pipeline_demo.sh"]

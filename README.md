@@ -24,6 +24,11 @@ study files after cloning.
 
 ## Install and verify
 
+The [Conda environment](environment.yml) and [Docker image](Dockerfile) use
+**Python 3.13.5** and **R 4.4.2** for PctsNet. If you already have an older
+`pctsnet` environment, use `conda env create -n pctsnet-313 -f environment.yml`
+and `conda activate pctsnet-313` in place of the two Conda commands below.
+
 Run the following commands from a Linux x86-64 terminal. The package keeps
 its distribution name `pctsnet-preprocess` for compatibility. The `models`
 extra installs clustering and peak prediction dependencies. For CPU training,
@@ -35,8 +40,11 @@ git clone https://github.com/qqwu93/PctsNet.git
 cd PctsNet
 conda env create -f environment.yml
 conda activate pctsnet
+python --version
+Rscript --version
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
 python -m pip install --no-build-isolation '.[models]'
+python -m pip check
 bash example/run_pipeline_demo.sh demo
 ```
 
@@ -70,7 +78,8 @@ fixture is too small for the default peak model.
 ### Optional FIMO and Docker
 
 Fresh motif scans require MEME Suite. Precomputed hit files do not require
-FIMO. A separate environment keeps MEME's Python dependencies isolated.
+FIMO. Only the separate MEME Suite 5.5.2 environment uses Python 3.10.
+Keep the PctsNet environment active when adding FIMO to the path.
 
 ```bash
 conda create -y -n pctsnet-fimo -c conda-forge -c bioconda python=3.10 meme=5.5.2
@@ -257,6 +266,13 @@ The first line will read `3 16` for this example. With your own network in
 the current directory, run `pctsnet-node2vec` or `python node2vec.py`.
 Both default to `protein_protein.txt`, `node2vec_embeddings.txt`, seed 4500
 and one worker. Use `--out` to specify a new file for each run.
+
+On Python 3.13, the package uses NumPy 2.2.6, SciPy 1.15.3, Gensim 4.4.0
+and node2vec 0.4.3. Python 3.10–3.12 retain the earlier dependency set,
+including node2vec 0.5.0, which requires NumPy below 2. Both configurations
+produce 16-dimensional vectors. Random walks can differ between versions
+even with the same seed. Use the same environment or the same saved TF
+vectors for comparisons across runs.
 
 #### Direct JASPAR scan
 
