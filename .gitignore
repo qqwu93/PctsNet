@@ -9,6 +9,7 @@ results/
 inputs/
 results_*/
 *.RDS
+!/data/cell_line/count_matrix.RDS
 *.tar.gz
 node2vec_embeddings.txt
 /protein_protein.txt
@@ -17,5 +18,6 @@ node2vec_embeddings.txt
 *.pt
 *.npz
 pairs_*.csv.gz
+!/data/GM12878/pairs_1.csv.gz
 /demo/
 /run/

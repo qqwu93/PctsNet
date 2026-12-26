@@ -1,12 +1,26 @@
 # PctsNet
 
-[中文运行说明](README_zh.md) · [Synthetic example](example/run_pipeline_demo.sh) · [Example checks](example/check_pipeline.py) · [Earlier scripts](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
+[中文说明](README_zh.md) · [Installation](#install-and-verify) · [Synthetic test](example/run_pipeline_demo.sh) · [Earlier scripts](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
 
-PctsNet takes a peak-by-cell scATAC-seq count matrix, motif information and a
-protein interaction network. It clusters cells and trains a separate peak graph
-model for each predicted cluster. The final networks contain Pearson correlations
-between learned peak vectors. Use the numeric cluster IDs to find cells and
-networks from the same run. Biological cell-type annotation is a separate step.
+PctsNet clusters cells from single-cell ATAC-seq data and predicts a separate
+peak interaction network for each cluster. The network score is the Pearson
+correlation between learned peak representations.
+
+## Two independent examples
+
+| Example | Start here | What it demonstrates |
+|---|---|---|
+| [1. Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [cell metadata](data/cell_line/metadata.tsv) | Filter counts, prepare peak features, cluster cells and predict networks |
+| [2. GM12878](#gm12878) | [Predicted peak pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C reference files](data/GM12878/PCHIC) | Check experimental support for a precomputed GM12878 network |
+
+**For the PCHi-C comparison, go directly to [Example 2](#gm12878).** It requires
+only R and the packages listed there. The two examples use different datasets.
+The GM12878 predictions were supplied separately and do not come from the
+cell-line matrix in Example 1.
+
+The installation test below uses small synthetic inputs. Use
+`sha256sum -c data/SHA256SUMS.txt` from the repository root to check the five
+study files after cloning.
 
 ## Install and verify
 
@@ -72,7 +86,58 @@ docker build -t pctsnet:0.2.1 .
 docker run --rm pctsnet:0.2.1
 ```
 
-## Predict interactions from preprocessed data
+<a name="cell-line"></a>
+
+## Example 1. Cell-line clustering and network prediction
+
+This workflow uses the **cell_line** dataset. The input
+[count_matrix.RDS](data/cell_line/count_matrix.RDS) is a sparse matrix with
+157,358 peaks in rows and 549 cells in columns. The row names in
+[metadata.tsv](data/cell_line/metadata.tsv) match the cell IDs in column order.
+Its five reference labels are HCT116, HeLa.S3, K562, PDX1 and PDX2.
+These labels are used for evaluation. Louvain determines the number of clusters.
+
+### Check the supplied inputs
+
+Run this R snippet from the repository root. This check needs only the two
+supplied files and the Matrix package.
+
+```r
+library(Matrix)
+counts <- readRDS("data/cell_line/count_matrix.RDS")
+meta <- read.delim("data/cell_line/metadata.tsv", row.names = 1, check.names = FALSE)
+stopifnot(identical(dim(counts), c(157358L, 549L)),
+          identical(colnames(counts), rownames(meta)))
+table(meta$label)
+```
+
+To apply the initial count filters with the supplied inputs, use a new directory.
+
+```bash
+mkdir -p results_cell_line/filter
+Rscript --vanilla pctsnet_preprocess/filter.R data/cell_line/count_matrix.RDS data/cell_line/metadata.tsv results_cell_line/filter 10 200
+```
+
+The two files cover the count-filtering step. The motif and network stages
+also need matching motif definitions, a motif-to-TF table, peak sequences
+or saved FIMO hits, and a study-specific protein network. See
+[Prepare the inputs](#prepare-the-inputs) for the files required by each mode.
+The three-protein network in `example/` is synthetic.
+
+For a full run, copy the two supplied files into a working directory and add
+the external resources for the selected mode. The following commands use
+saved HOMER hits and train new 16-dimensional TF vectors. The launcher
+includes count filtering, so the standalone filtering step above is optional.
+
+```bash
+mkdir -p inputs
+cp data/cell_line/count_matrix.RDS data/cell_line/metadata.tsv inputs/
+# Add the matching motif, Tomtom, FIMO and PPI files listed below.
+bash run_cell_line.sh inputs results_train train
+pctsnet-run --data-dir results_train --output-dir run --device auto --seed 4500
+```
+
+### Predict interactions from preprocessed data
 
 Supply a directory containing `count_matrix_filter2.RDS` and a 16-feature
 `peak_embedding.csv` with the peak ID in column one. Use the same peak IDs
@@ -90,7 +155,7 @@ For larger datasets, `--pairs-only` skips the large per-window results pickle.
 The model, logs, diagnostics and merged networks are still saved. Use
 `pctsnet-run --help` for training, device and window settings.
 
-### Stages and defaults
+#### Stages and defaults
 
 1. [Signac LSI](pctsnet_preprocess/signac_to_python.R) runs TF-IDF, q10
    feature selection and SVD with seed 1234, up to 50 components. It exports
@@ -129,7 +194,7 @@ environments. Reference cell labels do not determine the cluster count.
 Check cluster sizes before interpreting the networks. A singleton cluster is
 retained with a warning. Tiny clusters may yield unstable results.
 
-### Outputs
+#### Outputs
 
 | Path under the run directory | Contents |
 |---|---|
@@ -149,7 +214,7 @@ retained with a warning. Tiny clusters may yield unstable results.
 Only load pickle files from trusted runs. The held-out graph metrics measure
 internal graph recovery. Experimental validation requires separate reference data.
 
-### Run stages separately
+#### Run stages separately
 
 These commands use a different directory from the one-command example.
 Omit both metadata options when labels are unavailable.
@@ -168,14 +233,14 @@ To replay a saved model for cluster 0, use the same windows and a new output dir
 pctsnet-peaks --data-dir stages/windows --output-dir replay_0 --cell-types 0 --checkpoint stages/networks/model_0.pt
 ```
 
-## Prepare the inputs
+### Prepare the inputs
 
 The previous commands start from preprocessed files. To generate them from a raw
 count matrix, use one of the scan modes below or the study launcher. The
 preprocessing-only install is `python -m pip install .` with R packages Matrix
 and data.table. Add Signac and SeuratObject before running LSI.
 
-### Train TF vectors only
+#### Train TF vectors only
 
 Use a tab-separated file named `protein_protein.txt` with columns `protein1`
 and `protein2`. The [three-edge example](example/protein_protein.txt) uses
@@ -190,7 +255,7 @@ the current directory, run `pctsnet-node2vec` or `python node2vec.py`.
 Both default to `protein_protein.txt`, `node2vec_embeddings.txt`, seed 4500
 and one worker. Use `--out` to specify a new file for each run.
 
-### Direct JASPAR scan
+#### Direct JASPAR scan
 
 Each peak needs a DNA sequence. Supply a FASTA with peak IDs matching the
 filtered count matrix, or replace `--peak-fasta peaks.fa` with
@@ -217,7 +282,7 @@ For direct scans, the generated FASTA uses p1, p2, ... in the order of
 when peaks overlap. Use this mode for a new direct JASPAR analysis.
 The original study used a different motif selection step.
 
-### Study-compatible HOMER/Tomtom mode
+#### Study-compatible HOMER/Tomtom mode
 
 Use the original 69 selected HOMER motifs and the corresponding Tomtom table.
 Tomtom associates each HOMER Query_ID with JASPAR Target_ID entries. The
@@ -244,9 +309,9 @@ Node2Vec even when the scan is reused. Never assign a historical HOMER hit
 table to the direct JASPAR mode. Reuse archived hits only for the original
 peak set and sequence order.
 
-### Launchers for a prepared study folder
+#### Launchers for a prepared study folder
 
-Prepare your study folder separately. The launcher expects
+Add the external resources to your working input directory. The launcher expects
 `inputs/protein_protein.txt` alongside the other inputs for the selected mode.
 The input directory is never modified.
 Use a fresh output directory for each run.
@@ -275,7 +340,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
   pctsnet-run --data-dir /results/jaspar --output-dir /results/run --device cpu
 ```
 
-## Inputs and processing rules
+### Inputs and processing rules
 
 - Counts must be finite, nonnegative, with unique row and column names.
   Both chr-start-end and chr:start-end are accepted. Default filters keep
@@ -308,7 +373,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
   matching TF vector remains in the matrix with an all-zero vector.
   The PPI limits which TFs contribute, including for a new JASPAR scan.
 
-## Outputs
+### Preprocessing outputs
 
 | File | Contents |
 |---|---|
@@ -330,3 +395,79 @@ cell-line replay use `Rscript example/check_cell_line.R ORIGINAL_DIR REPLAY_DIR`
 The replay should retain 157,283 peaks and 549 cells, including 21
 motif-positive peaks without a PPI vector. These counts are specific to
 the historical scan. They do not define expected counts for direct JASPAR.
+
+<a name="gm12878"></a>
+
+## Example 2. Evaluating GM12878 peak interactions against PCHi-C
+
+The preceding analysis applies to **cell_line**. Here we use **GM12878** to
+illustrate how to compare a predicted interaction network with promoter
+capture Hi-C (PCHi-C). Start with the supplied predictions. No training,
+FIMO scan, cell-line count matrix or GPU is required.
+
+### Files supplied for GM12878
+
+| File | Role |
+|---|---|
+| [pairs_1.csv.gz](data/GM12878/pairs_1.csv.gz) | 2,567,504 merged peak pairs from the supplied GM12878 network. The columns are `peak1`, `peak2`, `pearson` and `n_windows`. All score signs are retained. |
+| [GSE81503 GM12878 contacts](data/GM12878/PCHIC/GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz) | 88,667 PCHi-C rows before filtering, each with two genomic anchors and an experimental score |
+| [GM12878 compartments](data/GM12878/PCHIC/GM12878_subcompartments_filter.bed) | Chromosome, BED start, end and compartment label for each interval |
+
+### Run the comparison
+
+Use the repository's [Conda environment](environment.yml) or an R environment
+with `data.table`, `GenomicRanges`, `IRanges` and `S4Vectors`. Run the following
+commands from the repository root with a fresh output directory. The first
+command prepares the shared inputs for the two subsequent scripts.
+
+```bash
+Rscript --vanilla example/GM12878/same_peak_pchic.R data/GM12878 results_gm12878
+Rscript --vanilla example/GM12878/odd2.R results_gm12878
+Rscript --vanilla example/GM12878/fraction2.R results_gm12878
+```
+
+| Step | Result under `results_gm12878/` | What it measures |
+|---|---|---|
+| [Match anchors](example/GM12878/same_peak_pchic.R) | `peak_match_summary.tsv` and matched RDS files | Numbers of predictions and contacts retained when both endpoints have an eligible anchor match |
+| [Check predictions](example/GM12878/odd2.R) | `support_summary.tsv` and `interaction_pearson_dt_matched_interaction.RDS` | Fraction of eligible predicted pairs supported by a single PCHi-C contact at each matching tolerance |
+| [Check reference coverage](example/GM12878/fraction2.R) | `fraction_summary.tsv` and `interaction_pearson_PCHIC_matched1000_PctsNet.RDS` | Fraction of eligible PCHi-C contacts recovered by at least one predicted pair at 1,000 bp |
+
+### Matching rules and interpretation
+
+1. Keep finite positive Pearson scores and PCHi-C contacts with two assigned,
+   identical compartment labels. Convert the BED starts to one-based positions
+   by adding one. Keep the peak and PCHi-C coordinate numbers as supplied.
+   If an anchor has several BED hits, use the last matching interval in file order.
+2. Screen individual anchors at strict overlap (suffix `0`) and at
+   `maxgap` values of 100, 500 and 1,000 bp. The 1,000 bp subsets define the
+   eligible pairs and reference contacts for both directions of comparison.
+3. The [pair matcher](example/GM12878/pchic_utils.R) uses GenomicRanges.
+   Both ends must match the **same** contact, allowing either orientation.
+   Each query row counts at most once, even when it has multiple matches.
+   The matching gap is the tolerance between corresponding anchors across
+   datasets. It does not limit the genomic span of an interaction.
+
+The two fractions have different denominators. Coverage applies only to the
+selected reference contacts. A prediction without PCHi-C support is unconfirmed
+by this assay. PCHi-C coverage is incomplete and promoter-focused.
+
+### Optional same-chromosome background
+
+To reproduce the background construction, replace the `odd2.R` command above
+with the following command **before** creating its output files.
+
+```bash
+Rscript --vanilla example/GM12878/odd2.R results_gm12878 --all-pairs
+```
+
+This enumerates all unordered same-chromosome pairs among eligible prediction
+peaks. It can require substantial memory. It also writes
+`interaction_pearson_df_combs_distance.RDS` and
+`interaction_pearson_df_no_interaction.RDS`. A zero denotes the absence of a
+retained positive prediction. It does not establish a biological negative.
+
+For these inputs, intersecting the 1,000 bp matched IDs with all 87,456 unique
+peak IDs in the supplied prediction file gives the same eligible peak set
+as intersecting with the filtered GM12878_HL60 count-matrix row names. The
+example therefore needs no additional count matrix. Recheck the peak universe
+before applying this background definition to another dataset.

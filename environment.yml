@@ -13,3 +13,6 @@ dependencies:
   - r-data.table=1.17
   - r-seuratobject=5.4
   - r-signac=1.16
+  - bioconductor-genomicranges
+  - bioconductor-iranges
+  - bioconductor-s4vectors

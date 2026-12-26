@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Portable launcher for the cell line example. The repository contains no study data.
+# Supply an input folder with the cell_line counts and the selected mode's motif and PPI files.
 set -euo pipefail
 if [[ $# -lt 2 ]]; then
   echo 'Usage: bash run_cell_line.sh INPUT_DIR NEW_OUTPUT_DIR [jaspar|homer|train|replay] [extra CLI options]' >&2
