@@ -11,7 +11,7 @@ mode="${3:-jaspar}"
 shift 2
 if [[ $# -gt 0 ]]; then shift; fi
 args=(--counts "$d/count_matrix.RDS" --motif-tf "$d/motif_TF.txt"
-      --ppi "$d/protein_protein_zuizhong.txt" --out "$out" --seed 4500 --workers 1)
+      --ppi "$d/protein_protein.txt" --out "$out" --seed 4500 --workers 1)
 if [[ -f "$d/metadata.tsv" ]]; then args+=(--metadata "$d/metadata.tsv"); fi
 case "$mode" in
   jaspar)

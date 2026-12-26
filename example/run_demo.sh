@@ -9,7 +9,7 @@ dst="$work/output"
 Rscript --vanilla "$here/make_example.R" "$src"
 args=(--mode jaspar --counts "$src/count_matrix.RDS" --metadata "$src/metadata.tsv"
       --motif-tf "$src/motif_TF.txt" --motifs "$src/motifs.meme"
-      --ppi "$src/protein_protein_zuizhong.txt" --out "$dst" --seed 4500 --workers 1)
+      --ppi "$src/protein_protein.txt" --out "$dst" --seed 4500 --workers 1)
 check=()
 case "$mode" in
   fixed) args+=(--fimo-tsv "$src/fimo.tsv" --tf-vectors "$src/vectors.txt") ;;

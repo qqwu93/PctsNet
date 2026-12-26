@@ -94,6 +94,29 @@ def train_node2vec(ppi, vectors, seed, workers):
                     str(vectors), str(seed), str(workers)], env=env, check=True)
 
 
+def node2vec_main():
+    """Train 16-dimensional TF embeddings directly from a PPI edge list."""
+    p = argparse.ArgumentParser(description=node2vec_main.__doc__,
+                                formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    p.add_argument("--ppi", type=Path, default=Path("protein_protein.txt"),
+                   help="Two-column PPI file with protein1 and protein2 headers")
+    p.add_argument("--out", type=Path, default=Path("node2vec_embeddings.txt"),
+                   help="New Word2Vec text file")
+    p.add_argument("--seed", type=int, default=4500, help="Training seed")
+    p.add_argument("--workers", type=int, default=1, help="Use one for reproducibility")
+    args = p.parse_args()
+    if not args.ppi.is_file():
+        p.error(f"Missing PPI file: {args.ppi}. Supply the input path with --ppi.")
+    if args.out.exists():
+        p.error(f"Output already exists. Choose a new --out path: {args.out}")
+    if not 0 <= args.seed < 2**32 or args.workers < 1:
+        p.error("Provide a seed from 0 to 4294967295 and a positive number of workers.")
+    try:
+        train_node2vec(args.ppi, args.out, args.seed, args.workers)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        p.exit(1, f"Node2Vec training failed: {exc}\n")
+
+
 def run(a):
     inputs = validate(a)
     mapping = read_mapping(a.motif_tf, a.tomtom)

@@ -72,8 +72,9 @@ hits <- data.frame(motif_id = ids[motif_i], motif_alt_id = tf[motif_i],
                    "q-value" = 1e-6, matched_sequence = matched, check.names = FALSE)
 write.table(hits, path("fimo.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 
-writeLines(c("protein1\tprotein2", "TF_A\tTF_B", "TF_A\tTF_C", "TF_B\tTF_C"),
-           path("protein_protein_zuizhong.txt"))
+script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])
+ppi <- file.path(dirname(normalizePath(script)), "protein_protein.txt")
+if (!file.copy(ppi, path("protein_protein.txt"))) stop("Cannot copy example PPI file")
 # Fixed Word2Vec-format values make the sum over *distinct* TFs testable.
 # They are not the result of training on the tiny example graph.
 j <- seq_len(16L)

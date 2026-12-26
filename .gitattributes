@@ -3,3 +3,6 @@ Dockerfile text eol=lf
 *.R text eol=lf
 *.py text eol=lf
 *.yml text eol=lf
+*.txt text eol=lf
+*.tsv text eol=lf
+*.csv text eol=lf

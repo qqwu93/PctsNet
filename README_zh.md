@@ -1,13 +1,16 @@
 # PctsNet 第一步预处理
 
-本目录生成供后续模型使用的 `count_matrix_filter2.csv`、`metadata_filter.tsv` 和 `peak_embedding.csv`。这里只处理数据，不启动细胞聚类和 peak 互作预测。原始输入保持不变。每次运行使用一个新的输出目录。
+当前 `main` 分支只包含预处理包。程序生成供后续模型使用的 `count_matrix_filter2.csv` 和 `peak_embedding.csv`。提供细胞元数据时还会生成 `metadata_filter.tsv`。原始输入保持不变。每次运行请使用新的输出目录。
+
+细胞聚类、peak 互作预测及原始工作流程见[旧版完整代码（e897e31）](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)。
 
 ## 快速验证
 
-公开仓库提供合成示例和预期输出。进入仓库根目录后，在 Linux 上运行以下命令即可验证安装和 16 维训练，无需下载研究数据。
+公开仓库提供合成示例和[预期输出](example/reference/)。在 Linux 上运行以下命令即可验证安装和 16 维训练，无需下载研究数据。已有仓库时，从根目录执行第三行及其后的命令即可。
 
 ```bash
-cd preprocessing
+git clone https://github.com/qqwu93/PctsNet.git
+cd PctsNet
 conda env create -n pctsnet-step1 -f environment.yml
 conda activate pctsnet-step1
 python -m pip install --no-build-isolation .
@@ -16,6 +19,16 @@ bash example/run_demo.sh trained
 ```
 
 两个示例都应显示 `PASS`，并输出 3 个 peak、3 个细胞和一个 3 × 16 的 peak 嵌入矩阵。安装 MEME Suite 后，可运行 `bash example/run_demo.sh fresh` 验证新的 FIMO 扫描。仅需合成示例时，到这里即可。
+
+## 单独训练 16 维 TF 向量
+
+蛋白互作网络文件统一命名为 `protein_protein.txt`，使用制表符分隔，列名为 `protein1` 和 `protein2`。可以先用[合成示例文件](example/protein_protein.txt)验证接口。
+
+```bash
+pctsnet-node2vec --ppi example/protein_protein.txt --out demo_vectors.txt
+```
+
+示例输出的首行为 `3 16`，表示 3 个蛋白质，每个向量 16 维。使用自己的数据时，可以在存放 `protein_protein.txt` 的目录直接运行 `pctsnet-node2vec`。仓库根目录下也可运行 `python node2vec.py`。默认输出为 `node2vec_embeddings.txt`。需要重新运行时请用 `--out` 指定新文件名。
 
 ## 1. 选择研究数据的运行模式
 
@@ -30,7 +43,7 @@ bash example/run_demo.sh trained
 
 ## 2. 在 Linux 服务器上运行
 
-研究数据需要单独准备，文件名见 [run_cell_line.sh](run_cell_line.sh)。如果已有包含实际输入的本地压缩包，可将它传到有权访问这些数据的服务器，在压缩包所在目录执行以下命令。该压缩包未包含在公开仓库中。
+研究数据需要单独准备。请将实际的蛋白互作网络放在 `inputs/protein_protein.txt`，其余文件名见 [run_cell_line.sh](run_cell_line.sh)。如果已有包含实际输入的本地压缩包，可将它传到有权访问这些数据的服务器，在压缩包所在目录执行以下命令。该压缩包未包含在公开仓库中。
 
 ```bash
 tar -xzf PctsNet_step1_cell_line.tar.gz

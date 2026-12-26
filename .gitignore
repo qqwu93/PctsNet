@@ -11,3 +11,5 @@ results_*/
 *.RDS
 *.tar.gz
 node2vec_embeddings.txt
+/protein_protein.txt
+*.log

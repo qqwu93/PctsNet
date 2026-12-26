@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pctsnet-preprocess"
-version = "0.1.1"
+version = "0.1.2"
+readme = "README.md"
 description = "PctsNet peak filtering, motif-to-TF mapping and PPI embeddings"
 requires-python = ">=3.10,<3.13"
 dependencies = [
@@ -17,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 pctsnet-preprocess = "pctsnet_preprocess.cli:main"
+pctsnet-node2vec = "pctsnet_preprocess.cli:node2vec_main"
 
 [tool.setuptools]
 packages = ["pctsnet_preprocess"]

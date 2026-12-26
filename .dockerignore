@@ -1,6 +1,7 @@
 *
 !environment.yml
 !pyproject.toml
+!README.md
 !pctsnet_preprocess/
 !pctsnet_preprocess/*.py
 !pctsnet_preprocess/*.R
@@ -8,5 +9,6 @@
 !example/*.R
 !example/*.sh
 !example/*.tsv
+!example/protein_protein.txt
 !run_cell_line.sh
 **/__pycache__/

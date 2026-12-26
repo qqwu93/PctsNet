@@ -1,0 +1,4 @@
+protein1	protein2
+TF_A	TF_B
+TF_A	TF_C
+TF_B	TF_C
