@@ -1,3 +1,3 @@
-"""First-stage preprocessing for PctsNet."""
+"""PctsNet preprocessing, cell clustering and peak interactions."""
 
-__version__ = "0.1.2"
+__version__ = "0.2.0"

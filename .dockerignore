@@ -8,6 +8,7 @@
 !example/
 !example/*.R
 !example/*.sh
+!example/*.py
 !example/*.tsv
 !example/protein_protein.txt
 !run_cell_line.sh

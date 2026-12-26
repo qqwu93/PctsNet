@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pctsnet-preprocess"
-version = "0.1.2"
+version = "0.2.0"
 readme = "README.md"
-description = "PctsNet peak filtering, motif-to-TF mapping and PPI embeddings"
+description = "PctsNet scATAC-seq preprocessing, cell clustering and peak interaction networks"
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "numpy==1.26.4",
@@ -16,9 +16,22 @@ dependencies = [
     "node2vec==0.5.0",
 ]
 
+[project.optional-dependencies]
+models = [
+    "pandas==2.2.3",
+    "scikit-learn==1.6.1",
+    "python-louvain==0.16",
+    "torch>=2.6,<3",
+]
+
 [project.scripts]
 pctsnet-preprocess = "pctsnet_preprocess.cli:main"
 pctsnet-node2vec = "pctsnet_preprocess.cli:node2vec_main"
+pctsnet-lsi = "pctsnet_preprocess.pipeline:lsi_main"
+pctsnet-cells = "pctsnet_preprocess.cell_line:main"
+pctsnet-windows = "pctsnet_preprocess.contact:main"
+pctsnet-peaks = "pctsnet_preprocess.peak_embedding_GCN_per_type:main"
+pctsnet-run = "pctsnet_preprocess.pipeline:main"
 
 [tool.setuptools]
 packages = ["pctsnet_preprocess"]

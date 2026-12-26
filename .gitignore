@@ -13,3 +13,9 @@ results_*/
 node2vec_embeddings.txt
 /protein_protein.txt
 *.log
+*.pkl
+*.pt
+*.npz
+pairs_*.csv.gz
+/demo/
+/run/

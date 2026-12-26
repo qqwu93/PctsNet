@@ -1,55 +1,173 @@
-# PctsNet | Peak preprocessing
+# PctsNet
 
-[中文运行说明](README_zh.md) · [Example inputs](example/) · [Expected outputs](example/reference/)
+[中文运行说明](README_zh.md) · [Synthetic example](example/run_pipeline_demo.sh) · [Example checks](example/check_pipeline.py) · [Earlier scripts](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
 
-This package builds peak features for PctsNet. It accepts a peak-by-cell count
-matrix, motif annotations, DNA sequences or saved FIMO hits, and a protein
-interaction network. It produces separate files for the aligned count matrix,
-the TFs associated with each peak, and a 16-dimensional vector for each
-motif-positive peak.
-
-The current `main` branch contains the preprocessing package only.
-For cell clustering, peak interaction inference and the previous workflow,
-see the [complete earlier code at e897e31](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac).
+PctsNet takes a peak-by-cell scATAC-seq count matrix, motif information and a
+protein interaction network. It clusters cells and trains a separate peak graph
+model for each predicted cluster. The final networks contain Pearson correlations
+between learned peak vectors. Use the numeric cluster IDs to find cells and
+networks from the same run. Biological cell-type annotation is a separate step.
 
 ## Install and verify
 
-Use Linux x86-64 for a fresh FIMO scan. Run the following commands in a
-terminal. After cloning, run all other examples from the repository root.
+Run the following commands from a Linux x86-64 terminal. The package keeps
+its distribution name `pctsnet-preprocess` for compatibility. The `models`
+extra installs clustering and peak prediction dependencies. For CPU training,
+install the CPU build of PyTorch first. For CUDA, use a compatible CUDA build
+in its place and check `torch.cuda.is_available()` before training.
 
 ```bash
 git clone https://github.com/qqwu93/PctsNet.git
 cd PctsNet
-conda env create -n pctsnet-step1 -f environment.yml
-conda activate pctsnet-step1
-python -m pip install --no-build-isolation .
-pctsnet-preprocess --help
-bash example/run_demo.sh fixed
-bash example/run_demo.sh trained
-bash example/run_demo.sh fresh
-python -m unittest discover -s tests -v
+conda env create -f environment.yml
+conda activate pctsnet
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+python -m pip install --no-build-isolation '.[models]'
+bash example/run_pipeline_demo.sh demo
 ```
 
-The fixed test uses planted hits and predefined vectors to check every output
-value. The trained test fits Node2Vec using the same planted hits. The fresh
-test launches MEME Suite FIMO and fits Node2Vec. A successful example ends
-with a PASS message. All three should yield a 3-by-3 count matrix and 3-by-16
-embeddings. The [expected counts and vector formulas](example/expected.tsv) and
-[reference embedding](example/reference/peak_embedding.csv) are for the fixed
-test. The synthetic data do not represent biological findings.
+The demo generates synthetic counts for 120 peaks and 64 cells and uses simulated
+FIMO-format hits. It trains 16-dimensional Node2Vec vectors and runs all later
+stages. To keep this test small, it uses 10 LSI components, up to 160 cell epochs
+and 3 peak epochs. It checks the submatrices, feature dimensions and Pearson
+values against the window embeddings. A successful run prints `PASS`.
+Each predicted cluster has 6,692 unique pairs, including 1,540 in both windows.
+The number of clusters and exact scores can vary by device and library version.
+The [example network preview](example/reference/pearson_pairs_preview.csv)
+contains the first three single-window and first three two-window pairs from
+cluster 0 in one synthetic CPU run (Signac 1.17.1 and PyTorch 2.7.1).
+Use this preview to check the file format. The demo checks software behavior
+and supplies no biological validation.
 
-To run the fresh test in a container from this directory, use
+Additional checks from the repository root
 
 ```bash
-docker build -t pctsnet-preprocess:0.1.2 .
-docker run --rm pctsnet-preprocess:0.1.2
+python -m unittest discover -s tests -v
+Rscript --vanilla tests/check_lsi.R
+bash example/run_demo.sh fixed
+bash example/run_demo.sh trained
 ```
 
-A precomputed run can also use Python 3.10–3.12 with `python -m pip install .`
-and R with Matrix and data.table. An external FIMO installation is only needed
-when scanning. Pass `--rscript` and `--fimo` if the programs are outside PATH.
+The last two checks use a smaller preprocessing fixture. See the
+[expected counts and vector formulas](example/expected.tsv) and
+[reference embedding](example/reference/peak_embedding.csv). The three-peak
+fixture is too small for the default peak model.
 
-## Train TF vectors only
+### Optional FIMO and Docker
+
+Fresh motif scans require MEME Suite. Precomputed hit files do not require
+FIMO. A separate environment keeps MEME's Python dependencies isolated.
+
+```bash
+conda create -y -n pctsnet-fimo -c conda-forge -c bioconda python=3.10 meme=5.5.2
+export PATH="$PATH:$(conda run -n pctsnet-fimo which fimo | xargs dirname)"
+bash example/run_demo.sh fresh
+```
+
+Alternatively, give `pctsnet-preprocess` the full executable path with `--fimo`.
+The CPU container runs the synthetic pipeline by default.
+
+```bash
+docker build -t pctsnet:0.2.0 .
+docker run --rm pctsnet:0.2.0
+```
+
+## Predict interactions from preprocessed data
+
+Supply a directory containing `count_matrix_filter2.RDS` and a 16-feature
+`peak_embedding.csv` with the peak ID in column one. Use the same peak IDs
+in both files. Optional `metadata_filter.tsv` contains a cell ID and a label,
+used only for evaluation. The R script also accepts the original write.table
+row-name header. Pass `--no-metadata` to skip external labels. Use a new or
+empty output directory.
+
+```bash
+pctsnet-run --data-dir results_train --output-dir run --device auto --seed 4500
+```
+
+The default runs all predicted clusters. Select a subset with `--cell-types 0 2`.
+For larger datasets, `--pairs-only` skips the large per-window results pickle.
+The model, logs, diagnostics and merged networks are still saved. Use
+`pctsnet-run --help` for training, device and window settings.
+
+### Stages and defaults
+
+1. [Signac LSI](pctsnet_preprocess/signac_to_python.R) runs TF-IDF, q10
+   feature selection and SVD with seed 1234, up to 50 components. It exports
+   the counts from the same filtered RDS. The original cell and peak IDs are preserved.
+2. [Cell clustering](pctsnet_preprocess/cell_line.py) uses all exported LSI
+   columns, a cell VGAE with 128 hidden and 64 latent features, and Louvain
+   clustering on nonnegative cosine similarities (resolution 2). Label-based
+   ARI, AMI and NMI are reported only when metadata is supplied.
+3. [Feature construction](pctsnet_preprocess/contact.py) splits columns by
+   predicted cluster. For each peak, each cell with a positive count contributes
+   its embedding once. The raw mean is zero when no cell in the cluster is
+   accessible at that peak. The 64 cell features and the 16 peak features are
+   separately standardized across peaks, aligned by peak ID and concatenated.
+   The 80 columns enter chromosome-specific windows of 500 kb with a 250 kb
+   step, using inclusive peak-start coordinates. Distance weights use
+   `max(1, abs(start_i - start_j)) ** -0.75`. Windows with at least 10 peaks
+   are saved and at least 31 are required for training by default.
+4. [Peak interactions](pctsnet_preprocess/peak_embedding_GCN_per_type.py)
+   trains one VGAE per cluster, sharing its parameters across all eligible
+   windows in that cluster. Default seed 4500, batch size 32, maximum 5,000
+   epochs and early stopping after 50 epochs without training loss improvement.
+   The model restores its best training checkpoint. Graph and feature reconstruction
+   are training objectives. Inference uses only Pearson correlations between
+   latent peak vectors. Each unordered pair is averaged over windows in which
+   it appears, without self-pairs. An undefined correlation in any contributing
+   window gives `NA`. Negative and zero scores are retained.
+
+Check cluster sizes before interpreting the networks. A singleton cluster is
+retained with a warning. Tiny clusters may yield unstable results.
+
+### Outputs
+
+| Path under the run directory | Contents |
+|---|---|
+| `lsi/signac_reductions.csv`, `lsi/signac_reductions.RDS` | Cells × LSI components |
+| `lsi/signac_counts.csv`, `lsi/lsi_settings.txt` | Aligned counts and LSI settings |
+| `cells/cell_clusters.tsv`, `cells/cell_embeddings.csv` | Cell IDs, predicted cluster IDs and latent coordinates |
+| `cells/cell_training.csv`, `cells/cell_metrics.json` | Loss history, cluster count and optional label metrics |
+| `windows/counts_<id>.npz` | Sparse peak-by-cell counts. Rows follow `peak_ids.tsv`, columns follow `cells_<id>.tsv` in the same folder |
+| `windows/combined_<id>.pkl` | One row per peak, 64 + 16 standardized features |
+| `windows/<id>_windows.pkl`, `windows/<id>_distances.pkl` | Window data frames and distance weights |
+| `windows/windows.tsv`, `windows/cluster_summary.tsv` | Coordinates, cluster sizes and number of eligible training windows |
+| `networks/pairs_<id>.csv.gz` | `peak1`, `peak2`, `pearson`, `n_windows` |
+| `networks/model_<id>.pt`, `config_<id>.json`, `history_<id>.csv` | Per-cluster checkpoint, settings and epoch losses |
+| `networks/results_<id>.pkl`, `metrics_<id>.csv` | Optional per-window results and Pearson diagnostics on held-out KNN edges |
+| `pipeline.json` | Completed stages, settings and network file list |
+
+Only load pickle files from trusted runs. The held-out graph metrics measure
+internal graph recovery. Experimental validation requires separate reference data.
+
+### Run stages separately
+
+These commands use a different directory from the one-command example.
+Omit both metadata options when labels are unavailable.
+
+```bash
+pctsnet-lsi --counts results_train/count_matrix_filter2.RDS --metadata results_train/metadata_filter.tsv --out stages/lsi
+pctsnet-cells --lsi stages/lsi/signac_reductions.csv --metadata stages/lsi/signac_metadata.tsv --out stages/cells
+pctsnet-windows --counts stages/lsi/signac_counts.csv --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
+pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto
+```
+
+For an existing trusted set of window files, only the last command is needed.
+To replay a saved model for cluster 0, use the same windows and a new output directory.
+
+```bash
+pctsnet-peaks --data-dir stages/windows --output-dir replay_0 --cell-types 0 --checkpoint stages/networks/model_0.pt
+```
+
+## Prepare the inputs
+
+The previous commands start from preprocessed files. To generate them from a raw
+count matrix, use one of the scan modes below or the study launcher. The
+preprocessing-only install is `python -m pip install .` with R packages Matrix
+and data.table. Add Signac and SeuratObject before running LSI.
+
+### Train TF vectors only
 
 Use a tab-separated file named `protein_protein.txt` with columns `protein1`
 and `protein2`. The [three-edge example](example/protein_protein.txt) uses
@@ -64,7 +182,7 @@ the current directory, run `pctsnet-node2vec` or `python node2vec.py`.
 Both default to `protein_protein.txt`, `node2vec_embeddings.txt`, seed 4500
 and one worker. Use `--out` to specify a new file for each run.
 
-## Direct JASPAR scan
+### Direct JASPAR scan
 
 Each peak needs a DNA sequence. Supply a FASTA with peak IDs matching the
 filtered count matrix, or replace `--peak-fasta peaks.fa` with
@@ -91,7 +209,7 @@ For direct scans, the generated FASTA uses p1, p2, ... in the order of
 when peaks overlap. Use this mode for a new direct JASPAR analysis.
 The original study used a different motif selection step.
 
-## Study-compatible HOMER/Tomtom mode
+### Study-compatible HOMER/Tomtom mode
 
 Use the original 69 selected HOMER motifs and the corresponding Tomtom table.
 Tomtom associates each HOMER Query_ID with JASPAR Target_ID entries. The
@@ -132,13 +250,21 @@ Use a fresh output directory for each run.
 | `bash run_cell_line.sh inputs run3 train` | Saved HOMER hits | Train |
 | `bash run_cell_line.sh inputs run4 replay` | Saved HOMER hits | Saved |
 
+To continue from saved hits with new 16-dimensional TF vectors, run
+`pctsnet-run --data-dir run3 --output-dir analysis --device auto` after
+the third command. The historical replay uses 128-dimensional TF vectors
+and is for checking the archived preprocessing results only.
+
 For Docker, mount the inputs read-only and provide a writable output directory.
 
 ```bash
 mkdir -p results
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/inputs:/in:ro" -v "$PWD/results:/results" \
-  pctsnet-preprocess:0.1.2 bash /opt/pctsnet-preprocess/run_cell_line.sh /in /results/jaspar jaspar
+  pctsnet:0.2.0 bash /opt/pctsnet-preprocess/run_cell_line.sh /in /results/jaspar jaspar
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/results:/results" pctsnet:0.2.0 \
+  pctsnet-run --data-dir /results/jaspar --output-dir /results/run --device cpu
 ```
 
 ## Inputs and processing rules

@@ -1,0 +1,79 @@
+import csv
+import json
+from importlib.util import find_spec
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase, skipUnless
+
+import numpy as np
+
+
+@skipUnless(all(find_spec(name) for name in ("torch", "sklearn", "community")),
+            "Cell clustering dependencies are unavailable")
+class CellModelTests(TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.ids = ["001", "A.B", "A-B", "NA"] + [f"cell_{i}" for i in range(20)]
+        self.lsi = self.root / "lsi.csv"
+        self.data = np.random.RandomState(411).normal(size=(len(self.ids), 4))
+        with self.lsi.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["cell_id", "LSI_1", "LSI_2", "LSI_3", "LSI_4"])
+            writer.writerows([[cell, *vec] for cell, vec in zip(self.ids, self.data)])
+
+    def test_cell_order_and_independence_from_labels(self):
+        from pctsnet_preprocess.cell_line import run_cells
+
+        first = run_cells(self.lsi, self.root / "first", device="cpu", epochs=2)
+        with first.open(encoding="utf-8") as handle:
+            rows = list(csv.reader(handle, delimiter="\t"))
+        self.assertEqual(rows[0], ["cell_id", "cluster"])
+        self.assertEqual([row[0] for row in rows[1:]], self.ids)
+        embeddings = first.parent / "cell_embeddings.csv"
+        with embeddings.open(encoding="utf-8") as handle:
+            vec = list(csv.reader(handle))
+        self.assertEqual([row[0] for row in vec[1:]], self.ids)
+        self.assertTrue(all(len(row) == 65 for row in vec))
+        self.assertTrue(np.isfinite(np.asarray([r[1:] for r in vec[1:]], dtype=float)).all())
+        self.assertNotIn("ARI", json.loads((first.parent / "cell_metrics.json").read_text()))
+
+        # Supply labels in reverse order in R row-name format, deliberately
+        # reusing predicted assignments to test name-based evaluation.
+        meta = self.root / "metadata.tsv"
+        meta.write_text("label\n" + "".join(f"{k}\t{v}\n" for k, v in rows[:0:-1]),
+                        encoding="utf-8")
+        other = run_cells(self.lsi, self.root / "other", device="cpu", epochs=2, metadata_path=meta)
+        self.assertEqual(first.read_bytes(), other.read_bytes())
+        self.assertEqual(embeddings.read_bytes(), (other.parent / embeddings.name).read_bytes())
+        info = json.loads((other.parent / "cell_metrics.json").read_text())
+        self.assertAlmostEqual(info["ARI"], 1.0)
+        self.assertEqual(info["n_cells"], len(self.ids))
+        self.assertEqual(info["neighbors"], 10)
+
+    def test_truncated_or_invalid_cell_inputs(self):
+        from pctsnet_preprocess.cell_line import run_cells
+
+        meta = self.root / "metadata.tsv"
+        meta.write_text("cell_id\tlabel\n001\tref\n", encoding="utf-8")
+        out = self.root / "out"
+        with self.assertRaisesRegex(ValueError, "No reference label"):
+            run_cells(self.lsi, out, metadata_path=meta, device="cpu", epochs=1)
+        for body, reason in (("C,1\nC,2\n", "duplicate"), ("C,nan\n", "finite"),
+                             ("C,1\nD,1\n", "three cells")):
+            self.lsi.write_text("cell_id,lsi\n" + body, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, reason):
+                run_cells(self.lsi, out, device="cpu", epochs=1)
+        self.assertFalse(out.exists())
+
+    def test_tiny_complete_graph_has_no_test_nonedges(self):
+        from pctsnet_preprocess.cell_model import sample_negatives, training_graph
+
+        rng = np.random.RandomState(4500)
+        graph, test, false = training_graph(self.data[:3], rng)
+        self.assertEqual(len(test), 1)
+        self.assertEqual(len(false), 0)
+        labelled = graph.toarray() + np.eye(3)
+        neg = sample_negatives(labelled, 7, rng)
+        self.assertTrue(np.all(labelled[neg[:, 0], neg[:, 1]] == 0))
