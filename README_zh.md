@@ -107,6 +107,23 @@ cd ..
 
 已有中间文件时，可用 `--filtered-counts`、`--bed`、`--fimo-tsv` 和 `--tomtom` 分别指定路径。程序保留工作目录中的原始文件。请为 `--out` 指定新目录或空目录。
 
+### 7. 使用 Signac 进行 LSI 降维
+
+回到仓库根目录后，运行以下命令。[signac_to_python.R](pctsnet_preprocess/signac_to_python.R) 读取第 6 步输出的 `count_matrix_filter2.RDS` 和 `metadata_filter.tsv`，按细胞 ID 对齐标签。只有计数矩阵参与降维。
+
+```bash
+pctsnet-lsi --data-dir results_train --out stages/lsi
+```
+
+该命令只在 `stages/lsi/` 中生成以下两个文件，行顺序与计数矩阵的细胞列顺序一致。
+
+| 文件 | 内容 |
+|---|---|
+| `signac_reductions.csv` | 细胞 ID 和各 LSI 分量，供细胞聚类使用 |
+| `signac_metadata.tsv` | 细胞 ID 和对应标签，供聚类评估使用 |
+
+后续构建窗口时直接使用 `results_train/count_matrix_filter2.RDS`。如果使用 `pctsnet-run` 运行完整流程，可跳过这条单独的降维命令。
+
 ## 安装和验证
 
 主程序使用 **Python 3.13.5** 和 **R 4.4.2**。[Node2Vec 0.5.0](environment-node2vec.yml) 在独立的 Python 3.12 环境中运行。下面的命令会将子环境的解释器路径保存到主环境中。
@@ -160,7 +177,7 @@ PctsNet 先使用 [Signac 进行 LSI 降维](pctsnet_preprocess/signac_to_python
 
 | 输出 | 内容 |
 |---|---|
-| `run/lsi/` | LSI 坐标和对齐后的计数矩阵 |
+| `run/lsi/` | LSI 坐标和对齐后的细胞标签（如已提供） |
 | `run/cells/` | 预测簇、细胞嵌入及评估指标 |
 | `run/windows/` | 每个簇的子矩阵和窗口输入 |
 | `run/networks/pairs_<id>.csv.gz` | 峰对、Pearson 得分及参与计算的窗口数 |
@@ -171,9 +188,9 @@ PctsNet 先使用 [Signac 进行 LSI 降维](pctsnet_preprocess/signac_to_python
 
 ```bash
 pctsnet-node2vec --ppi /path/to/protein_protein.txt --out tf_vectors.txt
-pctsnet-lsi --counts results_train/count_matrix_filter2.RDS --metadata results_train/metadata_filter.tsv --out stages/lsi
+pctsnet-lsi --data-dir results_train --out stages/lsi
 pctsnet-cells --lsi stages/lsi/signac_reductions.csv --metadata stages/lsi/signac_metadata.tsv --out stages/cells
-pctsnet-windows --counts stages/lsi/signac_counts.csv --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
+pctsnet-windows --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
 pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto
 ```
 

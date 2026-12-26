@@ -3,12 +3,15 @@ import argparse
 import csv
 import pickle
 import re
+import subprocess
 import warnings
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 from scipy import sparse
+from scipy.io import mmread
 from sklearn.preprocessing import StandardScaler
 
 
@@ -31,7 +34,23 @@ def align(frame, ids, kind):
     return frame.loc[ids]
 
 
-def read_counts(path):
+def read_counts(path, *, rscript="Rscript"):
+    if Path(path).suffix.lower() == ".rds":
+        # Matrix Market carries the sparse values. Keep cell and peak IDs as
+        # strings in separate streams so leading zeroes and literal NA survive.
+        helper = Path(__file__).with_name("read_window_counts.R")
+        with TemporaryDirectory(prefix="pctsnet-counts-") as tmp:
+            subprocess.run([str(rscript), "--vanilla", str(helper), str(path), tmp], check=True)
+            work = Path(tmp)
+            peaks = pd.Index((work / "peaks.txt").read_text(encoding="utf-8").splitlines(),
+                             name="peak")
+            cells = pd.Index((work / "cells.txt").read_text(encoding="utf-8").splitlines(),
+                             name="cell_id")
+            counts = sparse.csr_matrix(mmread(work / "counts.mtx"), dtype=np.float64)
+        if counts.shape != (len(peaks), len(cells)):
+            raise ValueError("RDS count dimensions disagree with peak and cell IDs.")
+        return counts, peaks, cells
+
     with Path(path).open(encoding="utf-8-sig", newline="") as stream:
         header = next(csv.reader(stream))
     cells = pd.Index(header[1:], name="cell_id")
@@ -89,11 +108,11 @@ def distance_weights(starts):
 
 
 def build_windows(counts_path, cells_dir, peak_csv, out, *, window_size=500000,
-                  step_size=250000, min_peaks=31, cell_types=None):
+                  step_size=250000, min_peaks=31, cell_types=None, rscript="Rscript"):
     cells_dir, out = Path(cells_dir), Path(out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise ValueError(f"Choose a new or empty output directory: {out}")
-    counts, peaks, cells = read_counts(counts_path)
+    counts, peaks, cells = read_counts(counts_path, rscript=rscript)
     labels = align(read_table(cells_dir / "cell_clusters.tsv", "\t"), cells, "Cluster cell")
     z = align(read_table(cells_dir / "cell_embeddings.csv"), cells, "Embedding cell")
     vectors = align(read_table(peak_csv), peaks, "Peak")
@@ -154,7 +173,8 @@ def build_windows(counts_path, cells_dir, peak_csv, out, *, window_size=500000,
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--counts", type=Path, required=True, help="Signac peak-by-cell counts CSV")
+    p.add_argument("--counts", type=Path, required=True, help="Filtered peak-by-cell counts (RDS or CSV)")
+    p.add_argument("--rscript", default="Rscript", help="Rscript executable for reading RDS counts")
     p.add_argument("--cells-dir", type=Path, required=True)
     p.add_argument("--peak-embedding", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
@@ -165,7 +185,7 @@ def main():
     args = p.parse_args()
     build_windows(args.counts, args.cells_dir, args.peak_embedding, args.out,
                   window_size=args.window_size, step_size=args.step_size,
-                  min_peaks=args.min_peaks, cell_types=args.cell_types)
+                  min_peaks=args.min_peaks, cell_types=args.cell_types, rscript=args.rscript)
 
 
 if __name__ == "__main__":

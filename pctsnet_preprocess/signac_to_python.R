@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
-# Compute the LSI representation consumed by the cell model. Labels are optional
-# and are aligned for evaluation only. Peak coordinates stay in the input RDS.
+# Export cell LSI coordinates and, when provided, aligned reference labels.
+# Window construction reads the original filtered RDS separately.
 usage <- paste(
   "Rscript --vanilla signac_to_python.R --counts count_matrix_filter2.RDS",
   "--out NEW_DIRECTORY [--metadata metadata_filter.tsv] [--dims 50] [--seed 1234]"
@@ -53,7 +53,6 @@ check_ids <- function(ids, name) {
   }
 }
 cells <- colnames(counts)
-peaks <- rownames(counts)
 check_ids(cells, "Cell")
 check_ids(rownames(counts), "Peak")
 if (min(dim(counts)) < 2L || anyNA(counts) || min(counts) < 0 || !is.finite(max(counts))) {
@@ -72,6 +71,9 @@ if (!is.null(opts$metadata)) {
   if (ncol(meta) == 1L) names(meta) <- "label"
   if (sum(names(meta) == "label") != 1L) stop("Metadata needs one label column")
   labels <- data.frame(cell_id = cells, label = meta[["label"]][idx], stringsAsFactors = FALSE)
+  if (anyNA(labels$label) || any(!nzchar(trimws(labels$label)))) {
+    stop("Each retained cell needs a nonempty reference label")
+  }
 }
 
 # Signac delegates TF-IDF, feature selection and SVD to the assay. No genome
@@ -103,22 +105,6 @@ if (!dir.exists(opts$out) && !dir.create(opts$out, recursive = TRUE)) {
   stop("Cannot create output directory: ", opts$out)
 }
 out <- function(name) file.path(opts$out, name)
-saveRDS(reductions, out("signac_reductions.RDS"))
-# Export from the very same RDS used for LSI. Bound the dense conversion to
-# about one million entries even for wide matrices. Keep the original IDs.
-chunk <- max(1L, min(4096L, floor(1e6 / ncol(counts))))
-for (first in seq.int(1L, nrow(counts), by = chunk)) {
-  rows <- seq.int(first, min(first + chunk - 1L, nrow(counts)))
-  block <- as.matrix(counts[rows, , drop = FALSE])
-  dimnames(block) <- list(peaks[rows], cells)
-  tab <- data.table::as.data.table(block, keep.rownames = "peak")
-  data.table::fwrite(tab, out("signac_counts.csv"), append = first > 1L,
-                     col.names = first == 1L, nThread = 1L)
-}
-writeLines(c(paste("Signac", as.character(packageVersion("Signac"))),
-             paste("SeuratObject", as.character(packageVersion("SeuratObject"))),
-             paste("seed", seed), paste("lsi_components", n),
-             paste("top_features", n_features)), out("lsi_settings.txt"))
 data.table::fwrite(data.frame(cell_id = cells, reductions, check.names = FALSE,
                              row.names = NULL), out("signac_reductions.csv"), nThread = 1L)
 if (!is.null(opts$metadata)) {

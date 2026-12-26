@@ -14,7 +14,13 @@ def check(root):
     root = Path(root)
     info = json.loads((root / "pipeline.json").read_text(encoding="utf-8"))
     clusters = pd.read_csv(root / "cells/cell_clusters.tsv", sep="\t", index_col=0)
-    counts = pd.read_csv(root / "lsi/signac_counts.csv", index_col=0)
+    lsi = root / "lsi"
+    assert {p.name for p in lsi.iterdir()} == {"signac_reductions.csv", "signac_metadata.tsv"}
+    reductions = pd.read_csv(lsi / "signac_reductions.csv", index_col=0)
+    metadata = pd.read_csv(lsi / "signac_metadata.tsv", sep="\t", index_col=0)
+    assert reductions.index.equals(clusters.index) and metadata.index.equals(clusters.index)
+    # Check the RDS-based window inputs against the demo's independent CSV export.
+    counts = pd.read_csv(root.parent / "preprocessed/count_matrix_filter2.csv", index_col=0)
     folder = root / "windows"
     networks = root / "networks"
     ids = sorted(clusters.cluster.unique().tolist())

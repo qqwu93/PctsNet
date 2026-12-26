@@ -107,6 +107,23 @@ The [preprocessing code](pctsnet_preprocess/stages.py) retains peaks with FIMO h
 
 To reuse files in other locations, pass `--filtered-counts`, `--bed`, `--fimo-tsv` and `--tomtom` individually. The work directory is preserved. Choose a new or empty directory for each `--out`.
 
+### 7. Compute cell LSI coordinates with Signac
+
+From the repository root, run the command below. [signac_to_python.R](pctsnet_preprocess/signac_to_python.R) reads `count_matrix_filter2.RDS` and `metadata_filter.tsv` from step 6. It computes LSI from counts alone and aligns the labels by cell ID.
+
+```bash
+pctsnet-lsi --data-dir results_train --out stages/lsi
+```
+
+The command writes only two files to `stages/lsi/`. Rows follow the cell order in the count matrix.
+
+| File | Contents |
+|---|---|
+| `signac_reductions.csv` | Cell IDs and LSI coordinates for clustering |
+| `signac_metadata.tsv` | Cell IDs and reference labels for evaluation |
+
+Window construction reuses `results_train/count_matrix_filter2.RDS`. Skip this standalone step if you plan to run the full pipeline with `pctsnet-run`, which includes LSI.
+
 ## Install and verify
 
 PctsNet uses **Python 3.13.5** and **R 4.4.2**. [Node2Vec 0.5.0](environment-node2vec.yml) runs in a separate Python 3.12 environment. The setup below saves the path to that interpreter in the main Conda environment.
@@ -160,7 +177,7 @@ PctsNet performs [Signac LSI](pctsnet_preprocess/signac_to_python.R) and [cell c
 
 | Output | Contents |
 |---|---|
-| `run/lsi/` | LSI coordinates and aligned counts |
+| `run/lsi/` | LSI coordinates and aligned cell labels when provided |
 | `run/cells/` | Predicted clusters, cell embeddings and evaluation metrics |
 | `run/windows/` | Per-cluster matrices and window inputs |
 | `run/networks/pairs_<id>.csv.gz` | Peak pairs, Pearson scores and contributing window counts |
@@ -171,9 +188,9 @@ PctsNet performs [Signac LSI](pctsnet_preprocess/signac_to_python.R) and [cell c
 
 ```bash
 pctsnet-node2vec --ppi /path/to/protein_protein.txt --out tf_vectors.txt
-pctsnet-lsi --counts results_train/count_matrix_filter2.RDS --metadata results_train/metadata_filter.tsv --out stages/lsi
+pctsnet-lsi --data-dir results_train --out stages/lsi
 pctsnet-cells --lsi stages/lsi/signac_reductions.csv --metadata stages/lsi/signac_metadata.tsv --out stages/cells
-pctsnet-windows --counts stages/lsi/signac_counts.csv --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
+pctsnet-windows --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
 pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto
 ```
 

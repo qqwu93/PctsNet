@@ -18,21 +18,32 @@ def lsi(counts, output, metadata=None, *, dims=50, seed=1234, rscript="Rscript")
     subprocess.run(cmd, check=True)
 
 
-def lsi_main():
+def lsi_main(argv=None):
     p = argparse.ArgumentParser(description="Apply Signac TF-IDF, q10 feature selection and LSI.")
-    p.add_argument("--counts", type=Path, required=True)
-    p.add_argument("--metadata", type=Path)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--data-dir", type=Path,
+                        help="Directory with count_matrix_filter2.RDS and metadata_filter.tsv from pctsnet-embed")
+    source.add_argument("--counts", type=Path, help="Explicit path to a peak-by-cell RDS matrix")
+    p.add_argument("--metadata", type=Path, help="Cell labels for use with --counts")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--dims", type=int, default=50)
     p.add_argument("--seed", type=int, default=1234)
     p.add_argument("--rscript", default="Rscript")
-    a = p.parse_args()
-    lsi(a.counts, a.out, a.metadata, dims=a.dims, seed=a.seed, rscript=a.rscript)
+    a = p.parse_args(argv)
+    if a.data_dir is not None:
+        if a.metadata is not None:
+            p.error("Use --counts with --metadata for individual paths, or --data-dir alone.")
+        a.counts = a.data_dir / "count_matrix_filter2.RDS"
+        a.metadata = a.data_dir / "metadata_filter.tsv"
+    try:
+        lsi(a.counts, a.out, a.metadata, dims=a.dims, seed=a.seed, rscript=a.rscript)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        p.exit(1, f"LSI failed: {exc}\n")
 
 
 def arguments(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    p.add_argument("--data-dir", type=Path, required=True, help="Output of pctsnet-preprocess")
+    p.add_argument("--data-dir", type=Path, required=True, help="Output of pctsnet-embed or pctsnet-preprocess")
     p.add_argument("--output-dir", "--out", type=Path, required=True, help="New or empty result directory")
     p.add_argument("--no-metadata", action="store_true", help="Ignore optional reference labels")
     p.add_argument("--rscript", default="Rscript", help="Rscript executable")
@@ -96,7 +107,7 @@ def run(a):
               seed=a.seed, device=device, epochs=a.cell_epochs, resolution=a.resolution)
     print("[3/4] Split counts, combine embeddings and construct windows", flush=True)
     selected = None if a.cell_types == ["all"] else [int(x) for x in a.cell_types]
-    ids = build_windows(ls / "signac_counts.csv", cells, peak_csv, windows,
+    ids = build_windows(counts, cells, peak_csv, windows, rscript=a.rscript,
                         window_size=a.window_size, step_size=a.step_size,
                         min_peaks=a.min_peaks, cell_types=selected)
     print("[4/4] Train one peak VGAE per cluster and merge Pearson scores", flush=True)
