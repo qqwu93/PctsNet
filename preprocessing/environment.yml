@@ -1,0 +1,14 @@
+name: pctsnet-step1
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pip
+  - setuptools>=68
+  - wheel
+  - r-base=4.4
+  - r-matrix=1.7
+  - r-data.table=1.17
+  - meme=5.5.2

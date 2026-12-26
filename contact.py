@@ -81,7 +81,7 @@ print("len(type_matrices):", len(type_matrices))
 
 peak_embedding_path = "/nvme2/wuqiuqin/compare/cellline/peak_embedding.csv"
 
-peak_embedding = pd.read_csv(peak_embedding_path, index_col=0)  # 128维
+peak_embedding = pd.read_csv(peak_embedding_path, index_col=0)  # 新训练的峰向量为 16 维
 
 # 选择标准化方法（Z-score 标准化）
 scaler = StandardScaler()

@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+demo-input/
+demo-output/
+results/
+inputs/
+results_*/
+*.RDS
+*.tar.gz
+node2vec_embeddings.txt

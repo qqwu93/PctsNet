@@ -1,0 +1,11 @@
+metric	value
+input_peaks	5
+input_cells	4
+filtered_peaks	4
+filtered_cells	3
+motif_peaks	3
+no_motif_peaks	1
+zero_tf_peaks	1
+embedding_dim	16
+embedding_tfs	3
+embedded_peak_tf_pairs	3

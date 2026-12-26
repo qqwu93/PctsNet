@@ -1,0 +1,12 @@
+*
+!environment.yml
+!pyproject.toml
+!pctsnet_preprocess/
+!pctsnet_preprocess/*.py
+!pctsnet_preprocess/*.R
+!example/
+!example/*.R
+!example/*.sh
+!example/*.tsv
+!run_cell_line.sh
+**/__pycache__/

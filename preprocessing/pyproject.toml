@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pctsnet-preprocess"
+version = "0.1.1"
+description = "PctsNet peak filtering, motif-to-TF mapping and PPI embeddings"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "numpy==1.26.4",
+    "scipy==1.13.1",
+    "networkx==3.4.2",
+    "gensim==4.3.3",
+    "node2vec==0.5.0",
+]
+
+[project.scripts]
+pctsnet-preprocess = "pctsnet_preprocess.cli:main"
+
+[tool.setuptools]
+packages = ["pctsnet_preprocess"]
+
+[tool.setuptools.package-data]
+pctsnet_preprocess = ["*.R"]
