@@ -4,6 +4,10 @@
 
 PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇构建峰互作网络，并用峰嵌入之间的 Pearson 相关系数作为互作得分。
 
+![PctsNet 工作流程，从单细胞 ATAC-seq 数据和转录因子互作信息到细胞聚类及峰互作网络预测](workflow.png)
+
+[查看流程图原件（TIFF）](workflow.tif)
+
 | 示例 | 输入 | 目的 |
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |

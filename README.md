@@ -4,6 +4,10 @@
 
 PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak interaction network for each cluster. It scores peak pairs using the Pearson correlation between their learned representations.
 
+![PctsNet workflow from scATAC-seq data and transcription factor interactions to cell clusters and peak interaction networks](workflow.png)
+
+[Original workflow figure (TIFF)](workflow.tif)
+
 | Example | Starting point | Goal |
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
