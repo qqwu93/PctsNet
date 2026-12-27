@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, Signac labels and markers](data/pbmc_10k) | View the UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap) and [GO enrichment](#pbmc-go) |
+| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | View the UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go) and [trajectory and pseudotime](#pbmc-trajectory) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
 
@@ -362,7 +362,7 @@ The [seven panels](example/GM12878/fraction_odd) show PctsNet enrichment and cov
 
 ## Reproducing Figures 4 and 5
 
-To reproduce Figures 4 and 5, start with the precomputed results provided for the **PBMC from a Healthy Donor-No Cell Sorting (10k)** and **tamoxifen-resistant breast cancer** datasets. You can run the plotting scripts directly without repeating preprocessing or model training. The example below uses the [PBMC 10K results](data/pbmc_10k) to recreate the UMAP and marker gene dot plot in Figure 5.
+To reproduce Figures 4 and 5, start with the precomputed results provided for the **PBMC from a Healthy Donor-No Cell Sorting (10k)** and **tamoxifen-resistant breast cancer** datasets. You can run the plotting scripts directly without repeating preprocessing or model training. The examples below use the [PBMC 10K results](data/pbmc_10k) to recreate the panels in Figure 5.
 
 ## Example 3. PBMC 10K analyses for Figure 5
 
@@ -378,7 +378,7 @@ Rscript --vanilla example/pbmc_10k/umap.R \
   results_pbmc_10k/pbmc_10k_signac_umap_01.pdf
 ```
 
-The [two CSV files](data/pbmc_10k) contain no cell IDs. Keep their rows in the same order as the columns of `rna_filter.RDS`. The embedding file has no header. The cluster file has one column named `x`.
+The two UMAP inputs, `embedding.csv` and `clusters.csv`, contain no cell IDs. Keep their rows in the same order as the columns of `rna_filter.RDS`. The embedding file has no header. The cluster file has one column named `x`.
 
 [Original Figure 5 UMAP panel (PDF)](example/pbmc_10k/pbmc_10k_signac_umap_01.pdf) · Recomputing UMAP in another environment may change cell positions. Cluster labels come directly from the input file.
 
@@ -415,12 +415,13 @@ Dot size shows the percentage of cells in each cluster expressing the gene. Colo
 
 Each column represents one cell. For each cluster, `FindAllMarkers()` compares its cells with the other two clusters. The heatmap shows the first ten positive markers per cluster with `avg_log2FC > 1`, in the order returned by Seurat.
 
-**The heatmap uses different cluster labels from the UMAP and dot plot.** To reproduce it, replace `/path/to/clusters_by_cell.csv` with the path to the original assignments in a CSV with `cell_id` and `cluster` columns. The repository includes only the Signac labels used above.
+**The heatmap and trajectory use the labels in [cluster.RDS](data/pbmc_10k/cluster.RDS).** The UMAP and dot plot use a different grouping in `clusters.csv`. Export the heatmap labels in RNA column order for the CSV input of the differential expression script.
 
 ```bash
+Rscript --vanilla -e 'write.csv(data.frame(x = readRDS("data/pbmc_10k/cluster.RDS")$V1), "pbmc_heatmap_labels.csv", row.names = FALSE)'
 Rscript --vanilla example/pbmc_10k/differential_expression.R \
   data/pbmc_10k/rna_filter.RDS \
-  /path/to/clusters_by_cell.csv \
+  pbmc_heatmap_labels.csv \
   results_pbmc_10k/differential_expression.pdf
 ```
 
@@ -441,3 +442,27 @@ Rscript --vanilla example/pbmc_10k/GO_enrichment.R \
 ```
 
 The heatmap combines the 20 Gene Ontology biological process terms with the lowest adjusted P values in each cluster. Colors show `−log10(adjusted P)` standardized within each row. Red indicates a higher score for that term relative to the other clusters. Results may vary with the annotation database version.
+
+<a name="pbmc-trajectory"></a>
+
+### Cell trajectory and pseudotime across clusters 0, 3 and 5
+
+[R script](example/pbmc_10k/Trajectory_pseudotime.R) · [Cluster labels](data/pbmc_10k/cluster.RDS) · [Cell coordinates](data/pbmc_10k/fa_coordinates.csv)
+
+| [Cell trajectory (PDF)](example/pbmc_10k/clusters_trajectory.pdf) | [Pseudotime (PDF)](example/pbmc_10k/clusters_pseudotime.pdf) |
+|---|---|
+| [![Cells colored by cluster with the fitted Slingshot curve](example/pbmc_10k/clusters_trajectory.png)](example/pbmc_10k/clusters_trajectory.pdf) | [![Cells colored by pseudotime from purple to yellow](example/pbmc_10k/clusters_pseudotime.png)](example/pbmc_10k/clusters_pseudotime.pdf) |
+
+Slingshot fits the black curve to the supplied coordinates, starting in cluster 3. The left panel shows clusters 3 (teal), 5 (purple) and 0 (coral). The right panel shows increasing pseudotime from dark purple to yellow.
+
+Run from the repository root with `Matrix`, `Seurat`, `slingshot` (Bioconductor) and `viridisLite` installed.
+
+```bash
+Rscript --vanilla example/pbmc_10k/Trajectory_pseudotime.R \
+  data/pbmc_10k/rna_filter.RDS \
+  data/pbmc_10k/cluster.RDS \
+  data/pbmc_10k/fa_coordinates.csv \
+  results_pbmc_10k
+```
+
+Keep both inputs in their original order. The `V1` column in `cluster.RDS` follows the columns of the RNA matrix. The `x,y` rows in `fa_coordinates.csv` follow the same order after selecting clusters 0, 3 and 5. Neither file contains cell IDs.

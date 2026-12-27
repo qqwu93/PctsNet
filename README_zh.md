@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、Signac 聚类标签和标记基因表](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)和 [GO 富集热图](#pbmc-go) |
+| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)和[细胞轨迹与拟时序图](#pbmc-trajectory) |
 
 三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
@@ -362,7 +362,7 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 
 ## 复现图 4 和图 5
 
-我们提供了 **PBMC from a Healthy Donor-No Cell Sorting (10k)** 和 **tamoxifen-resistant breast cancer（他莫昔芬耐药乳腺癌）** 两个数据集的预计算结果。复现图 4 和图 5 时，可直接使用这些结果运行绘图脚本，无需重新进行数据预处理或模型训练。下面以 [PBMC 10K 的分析结果](data/pbmc_10k)为例，复现图 5 中的 UMAP 图和标记基因表达点图。
+我们提供了 **PBMC from a Healthy Donor-No Cell Sorting (10k)** 和 **tamoxifen-resistant breast cancer（他莫昔芬耐药乳腺癌）** 两个数据集的预计算结果。复现图 4 和图 5 时，可直接使用这些结果运行绘图脚本，无需重新进行数据预处理或模型训练。以下示例使用 [PBMC 10K 的分析结果](data/pbmc_10k)复现图 5 中的各个子图。
 
 ## 示例三 · 图 5 中的 PBMC 10K 分析
 
@@ -378,7 +378,7 @@ Rscript --vanilla example/pbmc_10k/umap.R \
   results_pbmc_10k/pbmc_10k_signac_umap_01.pdf
 ```
 
-[两份 CSV 文件](data/pbmc_10k)均不含细胞 ID，行顺序须与 `rna_filter.RDS` 的列顺序一致。`embedding.csv` 无表头，`clusters.csv` 只有一列，列名为 `x`。
+UMAP 使用的 `embedding.csv` 和 `clusters.csv` 均不含细胞 ID，行顺序须与 `rna_filter.RDS` 的列顺序一致。`embedding.csv` 无表头，`clusters.csv` 只有一列，列名为 `x`。
 
 [图 5 的 UMAP 原图（PDF）](example/pbmc_10k/pbmc_10k_signac_umap_01.pdf) · 在其他环境重新计算 UMAP 时，细胞坐标可能有所变化，聚类标签始终取自输入文件。
 
@@ -415,12 +415,13 @@ Rscript --vanilla example/pbmc_10k/dotplot.R \
 
 每列代表一个细胞。`FindAllMarkers()` 将每个簇与另外两个簇进行比较。脚本按 Seurat 返回的顺序，从每个簇中选取前 10 个满足 `avg_log2FC > 1` 的正向标记基因绘制热图。
 
-**原热图的细胞分组与上方 UMAP 和点图所用的 Signac 分组不同。** 复现原图时，请将 `/path/to/clusters_by_cell.csv` 替换为包含 `cell_id` 和 `cluster` 两列的原始分组表路径。仓库中未包含该分组表。
+**差异表达热图和轨迹图均使用 [cluster.RDS](data/pbmc_10k/cluster.RDS) 中的分组。** 上方 UMAP 和点图使用的 `clusters.csv` 对应另一套分组。运行差异表达脚本前，先按照 RNA 矩阵的列顺序将热图分组导出为 CSV。
 
 ```bash
+Rscript --vanilla -e 'write.csv(data.frame(x = readRDS("data/pbmc_10k/cluster.RDS")$V1), "pbmc_heatmap_labels.csv", row.names = FALSE)'
 Rscript --vanilla example/pbmc_10k/differential_expression.R \
   data/pbmc_10k/rna_filter.RDS \
-  /path/to/clusters_by_cell.csv \
+  pbmc_heatmap_labels.csv \
   results_pbmc_10k/differential_expression.pdf
 ```
 
@@ -441,3 +442,27 @@ Rscript --vanilla example/pbmc_10k/GO_enrichment.R \
 ```
 
 每个簇按校正后 P 值从小到大选取前 20 个 GO 生物过程条目，再取并集绘制热图。颜色表示按行标准化的 `−log10(校正后 P 值)`，红色表示该条目在当前簇中的得分相对较高。注释数据库的版本可能影响结果。
+
+<a name="pbmc-trajectory"></a>
+
+### 第 0、3、5 簇的细胞轨迹与拟时序
+
+[查看 R 脚本](example/pbmc_10k/Trajectory_pseudotime.R) · [聚类标签](data/pbmc_10k/cluster.RDS) · [细胞坐标](data/pbmc_10k/fa_coordinates.csv)
+
+| [细胞轨迹图（PDF）](example/pbmc_10k/clusters_trajectory.pdf) | [拟时序图（PDF）](example/pbmc_10k/clusters_pseudotime.pdf) |
+|---|---|
+| [![按细胞簇着色的细胞及 Slingshot 拟合轨迹](example/pbmc_10k/clusters_trajectory.png)](example/pbmc_10k/clusters_trajectory.pdf) | [![按拟时序从深紫色到黄色着色的细胞](example/pbmc_10k/clusters_pseudotime.png)](example/pbmc_10k/clusters_pseudotime.pdf) |
+
+Slingshot 以第 3 簇为起点，使用提供的细胞坐标拟合图中的黑色曲线。左图中，青绿色、紫色和珊瑚红色分别表示第 3、5、0 簇。右图中，颜色从深紫色到黄色表示拟时序从早到晚。
+
+安装 `Matrix`、`Seurat`、`slingshot`（Bioconductor）和 `viridisLite` 后，在仓库根目录运行以下命令。
+
+```bash
+Rscript --vanilla example/pbmc_10k/Trajectory_pseudotime.R \
+  data/pbmc_10k/rna_filter.RDS \
+  data/pbmc_10k/cluster.RDS \
+  data/pbmc_10k/fa_coordinates.csv \
+  results_pbmc_10k
+```
+
+请保持原始行顺序。`cluster.RDS` 中的 `V1` 列与 RNA 矩阵的列一一对应。`fa_coordinates.csv` 中的 `x,y` 坐标按筛选出第 0、3、5 簇后的细胞顺序排列。两个文件均不含细胞 ID。

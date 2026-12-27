@@ -13,6 +13,7 @@ results_*/
 !/data/cell_line/motif_TF_predict.RDS
 !/data/pbmc_10k/rna_filter.RDS
 !/data/pbmc_10k/markers.RDS
+!/data/pbmc_10k/cluster.RDS
 !/data/STRING_database/protein_name1.RDS
 !/data/STRING_database/protein_name2.RDS
 *.tar.gz
