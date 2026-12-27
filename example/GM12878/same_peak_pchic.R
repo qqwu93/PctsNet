@@ -3,7 +3,7 @@
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])
 source(file.path(dirname(normalizePath(script)), "pchic_utils.R"))
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 2L) stop("Usage: same_peak_pchic.R DATA_DIR OUTPUT_DIR")
+if (!length(args) %in% 2:3) stop("Usage: same_peak_pchic.R DATA_DIR OUTPUT_DIR [PAIRS_CSV_GZ]")
 input <- args[1L]
 out <- args[2L]
 if (dir.exists(out) && length(list.files(out, all.files = TRUE, no.. = TRUE))) {
@@ -11,7 +11,7 @@ if (dir.exists(out) && length(list.files(out, all.files = TRUE, no.. = TRUE))) {
 }
 ref_file <- file.path(input, "PCHIC", "GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz")
 bed_file <- file.path(input, "PCHIC", "GM12878_subcompartments_filter.bed")
-pairs_file <- file.path(input, "pairs_1.csv.gz")
+pairs_file <- if (length(args) == 3L) args[3L] else file.path(input, "pairs_1.csv.gz")
 for (f in c(ref_file, bed_file, pairs_file)) if (!file.exists(f)) stop("Missing ", f)
 
 # BED is zero-based, half-open. Preserve the other two files' coordinates.

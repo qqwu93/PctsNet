@@ -206,6 +206,8 @@ pctsnet-peaks --data-dir stages/windows --output-dir stages/networks \
 | `pearson` | 平均 Pearson 相关系数，任一窗口的相关系数未定义时记为 `NA` |
 | `n_windows` | 该峰对出现的窗口数 |
 
+第 13–14 步使用这一格式的网络文件，[与 GM12878 的 PCHi-C 实验互作进行比较并绘图](#gm12878)。
+
 ## 安装和验证
 
 主程序使用 **Python 3.13.5** 和 **R 4.4.2**。[Node2Vec 0.5.0](environment-node2vec.yml) 在独立的 Python 3.12 环境中运行。下面的命令会将子环境的解释器路径保存到主环境中。
@@ -285,20 +287,44 @@ pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-type
 
 ## 示例二 · 使用 PCHi-C 评估 GM12878 的预测互作网络
 
-本示例使用仓库提供的 [GM12878 预测互作](data/GM12878/pairs_1.csv.gz)、[PCHi-C 实验互作](data/GM12878/PCHIC/GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz)和[染色质分区注释](data/GM12878/PCHIC/GM12878_subcompartments_filter.bed)。仅需 R 和 `data.table`、`GenomicRanges`、`IRanges`、`S4Vectors`。在仓库根目录依次执行下列命令。
+### 13. 将预测峰对与 PCHi-C 实验互作匹配
+
+本示例使用仓库提供的 [GM12878 预测网络](data/GM12878/pairs_1.csv.gz)、[PCHi-C 实验互作](data/GM12878/PCHIC/GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz)和[染色质分区注释](data/GM12878/PCHIC/GM12878_subcompartments_filter.bed)。需要 R 和 `data.table`、`GenomicRanges`、`IRanges`、`S4Vectors`、`ggplot2`。在仓库根目录依次执行下列命令。
 
 ```bash
-Rscript --vanilla example/GM12878/same_peak_pchic.R data/GM12878 results_gm12878
+NETWORK=data/GM12878/pairs_1.csv.gz
+Rscript --vanilla example/GM12878/same_peak_pchic.R data/GM12878 results_gm12878 "$NETWORK"
 Rscript --vanilla example/GM12878/odd2.R results_gm12878
 Rscript --vanilla example/GM12878/fraction2.R results_gm12878
 ```
 
+使用第 12 步生成的网络时，先确认哪个簇对应 GM12878，并核对参考基因组版本，再将 `NETWORK` 设为对应的 `stages/networks/pairs_<id>.csv.gz`。每个网络使用独立的新输出目录。
+
+[`same_peak_pchic.R`](example/GM12878/same_peak_pchic.R) 保留 Pearson 得分为正的预测峰对，以及两端分区标签相同的 PCHi-C 互作。锚点匹配分别采用直接重叠和允许间隔 100、500、1,000 bp 四种条件。只有两个峰匹配到同一条实验互作的两端，才记为获得实验支持，允许交换方向。
+
 | `results_gm12878/` 中的输出 | 含义 |
 |---|---|
 | `peak_match_summary.tsv` | 锚点匹配后保留的预测互作和参考互作 |
-| `support_summary.tsv` | 符合条件的预测峰对中获得 PCHi-C 支持的比例 |
-| `fraction_summary.tsv` | 符合条件的 PCHi-C 互作中被预测网络覆盖的比例 |
+| `support_summary.tsv` | [`odd2.R`](example/GM12878/odd2.R) 统计符合条件的预测峰对中获得 PCHi-C 支持的比例 |
+| `background_by_distance.tsv` | 将符合条件的峰在同一染色体内两两组合，排除正分预测峰对后，按距离统计背景峰对的实验支持情况 |
+| `fraction_summary.tsv` | [`fraction2.R`](example/GM12878/fraction2.R) 统计符合条件的 PCHi-C 互作中被预测网络覆盖的比例 |
 
-比较时保留 Pearson 得分为正的峰对，以及两端分区标签相同的参考互作。峰对两端必须匹配同一条实验互作，允许交换方向。PCHi-C 覆盖有限，未获支持的峰对仍有待验证。
+默认生成的背景计数即可用于绘图。在 `odd2.R` 命令末尾加上 `--all-pairs` 还会保存逐对明细，可能占用较多内存。
 
-如需构建同染色体背景，可在 `odd2.R` 命令末尾加上 `--all-pairs`。这一步可能占用较多内存。
+### 14. 按基因组距离绘制富集和覆盖率图
+
+```bash
+Rscript --vanilla example/GM12878/figure_odd.R results_gm12878
+Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
+```
+
+两个绘图脚本均使用 1,000 bp 的锚点匹配容差，将结果保存至 `results_gm12878/fraction_odd/`。
+
+| 脚本 | PDF 图 | 分组计数与计算结果 |
+|---|---|---|
+| [`figure_odd.R`](example/GM12878/figure_odd.R) | 按 Pearson 得分分组的 3 张 PCHi-C 支持优势比图 | `odds_by_distance.tsv` |
+| [`figure_fraction.R`](example/GM12878/figure_fraction.R) | 按 PCHi-C 实验得分分组的 4 张参考互作覆盖率图 | `fraction_by_distance.tsv` |
+
+在每个距离区间内，优势比衡量各 Pearson 得分组相对于背景峰对获得 PCHi-C 支持的富集程度。每个无向峰对只计一次，计算优势比及其 95% Wald 置信区间时，对四格表的每格加 0.5。覆盖率为同一距离和实验得分组中，被预测网络覆盖的参考互作数除以符合条件的参考互作总数。PCHi-C 的覆盖范围有限，未获支持的峰对仍有待验证。
+
+[7 张原始比较图](example/GM12878/fraction_odd) 同时展示 PctsNet、Cicero 和 JRIM。以上命令使用仓库提供的网络，只绘制 PctsNet 的结果。仓库另附 [GM12878 RNAPII ChIA-PET 数据](data/GM12878/CHIA-PET/GSM1872887_GM12878_RNAPII_PET_clusters.txt)，本例只使用 PCHi-C 作为实验参考。

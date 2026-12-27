@@ -8,6 +8,7 @@ Dockerfile text eol=lf
 *.csv text eol=lf
 *.bed text eol=lf
 *.RDS binary
+*.pdf binary
 *.gz binary
 *.xz binary
 *.xz.00[1-3] binary

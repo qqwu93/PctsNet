@@ -11,6 +11,7 @@ dependencies:
   - r-base=4.4.2
   - r-matrix=1.7_6
   - r-data.table=1.17.8
+  - r-ggplot2=4.0.5
   - r-seuratobject=5.4.0
   - r-seurat=5.5.0
   - r-uwot=0.2.4

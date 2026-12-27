@@ -56,12 +56,13 @@ These versions came from a dependency resolution with the PyTorch CPU wheel and 
 
 ## R
 
-The main environment includes **R 4.4.2**. The GM12878 example uses data.table and the Bioconductor packages listed below.
+The main environment includes **R 4.4.2**. The GM12878 example uses data.table, ggplot2 and the Bioconductor packages listed below.
 
 | Package | Version | Used for |
 |---|---|---|
 | Matrix | 1.7-6 | Sparse count matrices |
 | data.table | 1.17.8 | Input, output and tabular operations |
+| ggplot2 | 4.0.5 | PCHi-C enrichment and coverage plots |
 | SeuratObject | 5.4.0 | Assay objects and embeddings |
 | Seurat | 5.5.0 | UMAP visualization of predicted cell clusters |
 | uwot | 0.2.4 | UMAP implementation used by Seurat |
@@ -112,7 +113,6 @@ These are Conda package names and versions from the Linux x86-64 dependency reso
 | r-future | 1.83.0 |
 | r-future.apply | 1.21.0 |
 | r-generics | 0.1.4 |
-| r-ggplot2 | 4.0.5 |
 | r-globals | 0.20.0 |
 | r-glue | 1.8.1 |
 | r-gtable | 0.3.6 |

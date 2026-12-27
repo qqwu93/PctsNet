@@ -206,6 +206,8 @@ Each `stages/networks/pairs_<id>.csv.gz` file contains one network. The interact
 | `pearson` | Mean Pearson correlation, or `NA` if any contributing correlation is undefined |
 | `n_windows` | Number of windows containing the pair |
 
+Steps 13–14 use this file format to [compare a GM12878 network with PCHi-C and plot the results](#gm12878).
+
 ## Install and verify
 
 PctsNet uses **Python 3.13.5** and **R 4.4.2**. [Node2Vec 0.5.0](environment-node2vec.yml) runs in a separate Python 3.12 environment. The setup below saves the path to that interpreter in the main Conda environment.
@@ -285,20 +287,44 @@ Use `pctsnet-embed --help` and `pctsnet-run --help` for other input formats, dev
 
 ## Example 2. Evaluating GM12878 peak interactions against PCHi-C
 
-This example uses the supplied [GM12878 network](data/GM12878/pairs_1.csv.gz), [PCHi-C contacts](data/GM12878/PCHIC/GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz) and [compartment annotations](data/GM12878/PCHIC/GM12878_subcompartments_filter.bed). It requires R with `data.table`, `GenomicRanges`, `IRanges` and `S4Vectors`. Run the scripts in order from the repository root.
+### 13. Match predicted peak pairs to PCHi-C contacts
+
+Run the following commands from the repository root with R, `data.table`, `GenomicRanges`, `IRanges`, `S4Vectors` and `ggplot2`. The example uses the [GM12878 network](data/GM12878/pairs_1.csv.gz), [PCHi-C contacts](data/GM12878/PCHIC/GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz) and [compartment annotations](data/GM12878/PCHIC/GM12878_subcompartments_filter.bed).
 
 ```bash
-Rscript --vanilla example/GM12878/same_peak_pchic.R data/GM12878 results_gm12878
+NETWORK=data/GM12878/pairs_1.csv.gz
+Rscript --vanilla example/GM12878/same_peak_pchic.R data/GM12878 results_gm12878 "$NETWORK"
 Rscript --vanilla example/GM12878/odd2.R results_gm12878
 Rscript --vanilla example/GM12878/fraction2.R results_gm12878
 ```
 
+For a GM12878 network from step 12, set `NETWORK` to the corresponding `stages/networks/pairs_<id>.csv.gz` file. Check the cluster identity and genome assembly first. Use a new output directory for each network.
+
+[`same_peak_pchic.R`](example/GM12878/same_peak_pchic.R) retains positive Pearson scores and reference contacts whose anchors share a compartment label. It matches anchors by overlap or by allowing a gap of 100, 500 or 1,000 bp. Both ends of a predicted pair must match the same reference contact in either orientation for the pair to count as supported.
+
 | Output in `results_gm12878/` | Interpretation |
 |---|---|
 | `peak_match_summary.tsv` | Predictions and contacts retained after anchor matching |
-| `support_summary.tsv` | Fraction of eligible predicted pairs supported by PCHi-C |
-| `fraction_summary.tsv` | Fraction of eligible PCHi-C contacts recovered by the predictions |
+| `support_summary.tsv` | [`odd2.R`](example/GM12878/odd2.R) reports the fraction of eligible predicted pairs supported by PCHi-C |
+| `background_by_distance.tsv` | Support counts for other same-chromosome pairs of eligible peaks, grouped by distance |
+| `fraction_summary.tsv` | [`fraction2.R`](example/GM12878/fraction2.R) reports the fraction of eligible PCHi-C contacts recovered by the network |
 
-The comparison uses positive Pearson scores and reference contacts whose anchors share a compartment label. Both ends must match the same contact in either orientation. PCHi-C coverage is incomplete, so an unsupported pair remains unconfirmed.
+The default background counts are sufficient for plotting. Adding `--all-pairs` to `odd2.R` also saves individual background pairs and can require substantial memory.
 
-For the optional same-chromosome background, add `--all-pairs` to the `odd2.R` command. This step can require substantial memory.
+### 14. Plot enrichment and coverage by genomic distance
+
+```bash
+Rscript --vanilla example/GM12878/figure_odd.R results_gm12878
+Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
+```
+
+Both scripts use the 1,000 bp matching tolerance and write to `results_gm12878/fraction_odd/`.
+
+| Script | PDF panels | Underlying counts and estimates |
+|---|---|---|
+| [`figure_odd.R`](example/GM12878/figure_odd.R) | Three panels of PCHi-C support odds ratios by Pearson score | `odds_by_distance.tsv` |
+| [`figure_fraction.R`](example/GM12878/figure_fraction.R) | Four panels of the fraction of reference contacts recovered by PCHi-C score | `fraction_by_distance.tsv` |
+
+Within each distance bin, the odds ratio compares positive predictions in a score group with the remaining eligible pairs outside the positive network. Each pair is counted once. A 0.5 correction is applied to each cell for the odds ratio and its 95% Wald interval. Coverage divides recovered contacts by all eligible reference contacts in the same distance and PCHi-C score group. An unsupported pair remains unconfirmed because PCHi-C coverage is incomplete.
+
+The [seven original comparison panels](example/GM12878/fraction_odd) include Cicero and JRIM. The commands above generate PctsNet-only plots from the supplied network. The [GM12878 RNAPII ChIA-PET data](data/GM12878/CHIA-PET/GSM1872887_GM12878_RNAPII_PET_clusters.txt) are provided separately and are not used in this PCHi-C example.

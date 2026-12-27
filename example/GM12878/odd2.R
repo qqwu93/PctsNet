@@ -1,7 +1,8 @@
 #!/usr/bin/env Rscript
-# Prediction-side support with an optional same-chromosome background.
+# Prediction-side support and distance-binned same-chromosome background.
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])
 source(file.path(dirname(normalizePath(script)), "pchic_utils.R"))
+source(file.path(dirname(normalizePath(script)), "pchic_bins.R"))
 args <- commandArgs(trailingOnly = TRUE)
 if (!length(args) || length(args) > 2L || (length(args) == 2L && args[2L] != "--all-pairs")) {
   stop("Usage: odd2.R OUTPUT_DIR [--all-pairs]")
@@ -14,7 +15,8 @@ pred_file <- rds(out, "dt_matched_interaction")
 all_file <- rds(out, "df_combs_distance")
 bg_file <- rds(out, "df_no_interaction")
 summary_file <- file.path(out, "support_summary.tsv")
-if (any(file.exists(c(pred_file, summary_file, if (full) c(all_file, bg_file))))) {
+bins_file <- file.path(out, "background_by_distance.tsv")
+if (any(file.exists(c(pred_file, summary_file, bins_file, if (full) c(all_file, bg_file))))) {
   stop("Support output exists. Choose the desired mode before running odd2.R.")
 }
 
@@ -63,6 +65,9 @@ for (gap in gaps) {
   supported <- unique(support_map(ids, x$ref, gap)$key)
   column <- paste0("in_PCHIC", gap)
   pred[[column]] <- pred_keys %in% supported
+  if (gap == 1000L) {
+    bins <- background_counts(ids, pred_keys, pred$distance, supported)
+  }
   rows[[length(rows) + 1L]] <- stats(pred[[column]], "positive_predictions", gap)
   if (full) {
     background[[column]] <- bg_keys %in% supported
@@ -71,6 +76,7 @@ for (gap in gaps) {
 }
 saveRDS(pred, pred_file)
 if (full) saveRDS(background, bg_file)
+data.table::fwrite(bins, bins_file, sep = "\t")
 summary <- do.call(rbind, rows)
 data.table::fwrite(summary, summary_file, sep = "\t", na = "NA")
 print(summary, row.names = FALSE)
