@@ -360,6 +360,10 @@ The [seven panels](example/GM12878/fraction_odd) show PctsNet enrichment and cov
 
 <a name="pbmc-10k"></a>
 
+## Reproducing Figures 4 and 5
+
+To reproduce Figures 4 and 5, start with the precomputed results provided for the **PBMC from a Healthy Donor-No Cell Sorting (10k)** and **tamoxifen-resistant breast cancer** datasets. You can run the plotting scripts directly without repeating preprocessing or model training. The example below uses the [PBMC 10K results](data/pbmc_10k) to recreate the UMAP panel in Figure 5.
+
 ## Example 3. PBMC 10K UMAP for Figure 5
 
 Run [umap.R](example/pbmc_10k/umap.R) from the repository root in the `pctsnet` environment. Seurat computes UMAP from all 64 dimensions of the supplied cell embeddings with `seed.use = 123`. Colors and numbers show the cluster labels in `clusters.csv`.

@@ -360,6 +360,10 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 
 <a name="pbmc-10k"></a>
 
+## 复现图 4 和图 5
+
+我们提供了 **PBMC from a Healthy Donor-No Cell Sorting (10k)** 和 **tamoxifen-resistant breast cancer（他莫昔芬耐药乳腺癌）** 两个数据集的预计算结果。复现图 4 和图 5 时，可直接使用这些结果运行绘图脚本，无需重新进行数据预处理或模型训练。下面以 [PBMC 10K 的分析结果](data/pbmc_10k)为例，复现图 5 中的 UMAP 图。
+
 ## 示例三 · 图 5 中的 PBMC 10K UMAP 图
 
 在 `pctsnet` 环境中，从仓库根目录运行 [umap.R](example/pbmc_10k/umap.R)。Seurat 使用细胞嵌入的全部 64 个维度计算 UMAP，随机种子设为 `123`。颜色和数字表示 `clusters.csv` 中已有的细胞簇标签。
