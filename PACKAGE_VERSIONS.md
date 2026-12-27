@@ -56,13 +56,15 @@ These versions came from a dependency resolution with the PyTorch CPU wheel and 
 
 ## R
 
-The main environment includes **R 4.4.2**. The GM12878 example uses data.table, ggplot2 and the Bioconductor packages listed below.
+The main environment includes **R 4.4.2**. The GM12878 example uses data.table, dplyr, ggplot2, scales and the Bioconductor packages listed below.
 
 | Package | Version | Used for |
 |---|---|---|
 | Matrix | 1.7-6 | Sparse count matrices |
 | data.table | 1.17.8 | Input, output and tabular operations |
+| dplyr | 1.2.1 | PCHi-C coverage by score and distance |
 | ggplot2 | 4.0.5 | PCHi-C enrichment and coverage plots |
+| scales | 1.4.0 | Percentage labels for PCHi-C coverage |
 | SeuratObject | 5.4.0 | Assay objects and embeddings |
 | Seurat | 5.5.0 | UMAP visualization of predicted cell clusters |
 | uwot | 0.2.4 | UMAP implementation used by Seurat |
@@ -102,7 +104,6 @@ These are Conda package names and versions from the Linux x86-64 dependency reso
 | r-curl | 8.2.0 |
 | r-digest | 0.6.39 |
 | r-dotcall64 | 1.2 |
-| r-dplyr | 1.2.1 |
 | r-ellipsis | 0.3.3 |
 | r-fansi | 1.0.7 |
 | r-farver | 2.1.2 |
@@ -142,7 +143,6 @@ These are Conda package names and versions from the Linux x86-64 dependency reso
 | r-rcpproll | 0.4.0 |
 | r-rlang | 1.3.0 |
 | r-s7 | 1.0.1 |
-| r-scales | 1.4.0 |
 | r-snow | 0.4_4 |
 | r-sp | 2.2_3 |
 | r-spam | 2.11_4 |

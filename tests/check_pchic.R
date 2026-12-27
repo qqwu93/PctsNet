@@ -68,5 +68,9 @@ stopifnot(!file.exists("output/interaction_pearson_df_no_interaction.RDS"),
           sum(odds$A) == sum(positive), sum(odds$B) == sum(!positive),
           all(rowSums(matrix(odds$A + odds$B, nrow = 3L, byrow = TRUE)) == table(scores)),
           sum(frac$total) == length(ref) - 1L, sum(frac$covered) == sum(positive),
+          identical(unique(frac$score_group), c("5-7", "8-10", "11-20", ">20")),
+          all(is.na(frac$fraction[frac$total == 0L])),
+          all(abs(frac$fraction - frac$covered / frac$total) < 1e-12 | frac$total == 0L),
+          all(file.exists(paste0("output/fraction_odd/fraction_PCHIC_", c(5, 8, 11, 20), ".pdf"))),
           length(list.files("output/fraction_odd", pattern = "[.]pdf$")) == 7L)
 message("PCHi-C example checks passed.")

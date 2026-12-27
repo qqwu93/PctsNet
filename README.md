@@ -1,6 +1,6 @@
 # PctsNet
 
-[中文说明](README_zh.md) · [Package versions](PACKAGE_VERSIONS.md) · [Preprocessing](#preprocessing) · [Installation](#install-and-verify) · [Earlier scripts](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
+[中文说明](README_zh.md) · [PCHi-C figures](#pchic-figures) · [Package versions](PACKAGE_VERSIONS.md) · [Preprocessing](#preprocessing) · [Installation](#install-and-verify) · [Earlier scripts](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
 
 PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak interaction network for each cluster. It scores peak pairs using the Pearson correlation between their learned representations.
 
@@ -289,7 +289,7 @@ Use `pctsnet-embed --help` and `pctsnet-run --help` for other input formats, dev
 
 ### 13. Match predicted peak pairs to PCHi-C contacts
 
-Run the following commands from the repository root with R, `data.table`, `GenomicRanges`, `IRanges`, `S4Vectors` and `ggplot2`. The example uses the [GM12878 network](data/GM12878/pairs_1.csv.gz), [PCHi-C contacts](data/GM12878/PCHIC/GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz) and [compartment annotations](data/GM12878/PCHIC/GM12878_subcompartments_filter.bed).
+Run the following commands from the repository root with R, `data.table`, `GenomicRanges`, `IRanges`, `S4Vectors`, `dplyr`, `ggplot2` and `scales`. The example uses the [GM12878 network](data/GM12878/pairs_1.csv.gz), [PCHi-C contacts](data/GM12878/PCHIC/GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz) and [compartment annotations](data/GM12878/PCHIC/GM12878_subcompartments_filter.bed).
 
 ```bash
 NETWORK=data/GM12878/pairs_1.csv.gz
@@ -327,4 +327,26 @@ Both scripts use the 1,000 bp matching tolerance and write to `results_gm12878/f
 
 Within each distance bin, the odds ratio compares positive predictions in a score group with the remaining eligible pairs outside the positive network. Each pair is counted once. A 0.5 correction is applied to each cell for the odds ratio and its 95% Wald interval. Coverage divides recovered contacts by all eligible reference contacts in the same distance and PCHi-C score group. An unsupported pair remains unconfirmed because PCHi-C coverage is incomplete.
 
-The [seven original comparison panels](example/GM12878/fraction_odd) include Cicero and JRIM. The commands above generate PctsNet-only plots from the supplied network. The [GM12878 RNAPII ChIA-PET data](data/GM12878/CHIA-PET/GSM1872887_GM12878_RNAPII_PET_clusters.txt) are provided separately and are not used in this PCHi-C example.
+The [GM12878 RNAPII ChIA-PET data](data/GM12878/CHIA-PET/GSM1872887_GM12878_RNAPII_PET_clusters.txt) are provided separately. The analysis above uses PCHi-C only.
+
+<a name="pchic-figures"></a>
+
+### GM12878 PCHi-C comparison figures
+
+These [original figures](example/GM12878/fraction_odd) compare PctsNet (**our**), Cicero and JRIM. Select any preview to open its PDF. The example above plots PctsNet alone. The archived odds ratio panels have not been regenerated with the current script, which counts each supported pair once.
+
+**Odds ratios by predicted interaction score**
+
+| Group 1 | Group 2 | Group 3 |
+|---|---|---|
+| [![Odds ratio · Group 1](example/GM12878/fraction_odd/preview/odd_PCHIC_1.png)](example/GM12878/fraction_odd/odd_PCHIC_1.pdf) | [![Odds ratio · Group 2](example/GM12878/fraction_odd/preview/odd_PCHIC_2.png)](example/GM12878/fraction_odd/odd_PCHIC_2.pdf) | [![Odds ratio · Group 3](example/GM12878/fraction_odd/preview/odd_PCHIC_3.png)](example/GM12878/fraction_odd/odd_PCHIC_3.pdf) |
+
+**Fraction of PCHi-C contacts recovered by experimental score**
+
+| Score ≤ 7 | 7 < score ≤ 10 |
+|---|---|
+| [![PCHi-C coverage · Score ≤ 7](example/GM12878/fraction_odd/preview/fraction_PCHIC_5.png)](example/GM12878/fraction_odd/fraction_PCHIC_5.pdf) | [![PCHi-C coverage · 7 < score ≤ 10](example/GM12878/fraction_odd/preview/fraction_PCHIC_8.png)](example/GM12878/fraction_odd/fraction_PCHIC_8.pdf) |
+
+| 10 < score ≤ 20 | Score > 20 |
+|---|---|
+| [![PCHi-C coverage · 10 < score ≤ 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_11.png)](example/GM12878/fraction_odd/fraction_PCHIC_11.pdf) | [![PCHi-C coverage · Score > 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_20.png)](example/GM12878/fraction_odd/fraction_PCHIC_20.pdf) |

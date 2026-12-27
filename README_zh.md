@@ -1,6 +1,6 @@
 # PctsNet
 
-[English](README.md) · [软件包版本清单](PACKAGE_VERSIONS.md) · [预处理](#preprocessing) · [安装和验证](#安装和验证) · [旧版完整脚本](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
+[English](README.md) · [PCHi-C 结果图](#pchic-figures) · [软件包版本清单](PACKAGE_VERSIONS.md) · [预处理](#preprocessing) · [安装和验证](#安装和验证) · [旧版完整脚本](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
 
 PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇构建峰互作网络，并用峰嵌入之间的 Pearson 相关系数作为互作得分。
 
@@ -289,7 +289,7 @@ pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-type
 
 ### 13. 将预测峰对与 PCHi-C 实验互作匹配
 
-本示例使用仓库提供的 [GM12878 预测网络](data/GM12878/pairs_1.csv.gz)、[PCHi-C 实验互作](data/GM12878/PCHIC/GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz)和[染色质分区注释](data/GM12878/PCHIC/GM12878_subcompartments_filter.bed)。需要 R 和 `data.table`、`GenomicRanges`、`IRanges`、`S4Vectors`、`ggplot2`。在仓库根目录依次执行下列命令。
+本示例使用仓库提供的 [GM12878 预测网络](data/GM12878/pairs_1.csv.gz)、[PCHi-C 实验互作](data/GM12878/PCHIC/GSE81503_GM12878_PCHiC_merge_final_washU_text.txt.gz)和[染色质分区注释](data/GM12878/PCHIC/GM12878_subcompartments_filter.bed)。需要 R 和 `data.table`、`GenomicRanges`、`IRanges`、`S4Vectors`、`dplyr`、`ggplot2` 和 `scales`。在仓库根目录依次执行下列命令。
 
 ```bash
 NETWORK=data/GM12878/pairs_1.csv.gz
@@ -327,4 +327,26 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 
 在每个距离区间内，优势比衡量各 Pearson 得分组相对于背景峰对获得 PCHi-C 支持的富集程度。每个无向峰对只计一次，计算优势比及其 95% Wald 置信区间时，对四格表的每格加 0.5。覆盖率为同一距离和实验得分组中，被预测网络覆盖的参考互作数除以符合条件的参考互作总数。PCHi-C 的覆盖范围有限，未获支持的峰对仍有待验证。
 
-[7 张原始比较图](example/GM12878/fraction_odd) 同时展示 PctsNet、Cicero 和 JRIM。以上命令使用仓库提供的网络，只绘制 PctsNet 的结果。仓库另附 [GM12878 RNAPII ChIA-PET 数据](data/GM12878/CHIA-PET/GSM1872887_GM12878_RNAPII_PET_clusters.txt)，本例只使用 PCHi-C 作为实验参考。
+仓库另附 [GM12878 RNAPII ChIA-PET 数据](data/GM12878/CHIA-PET/GSM1872887_GM12878_RNAPII_PET_clusters.txt)，本例只使用 PCHi-C 作为实验参考。
+
+<a name="pchic-figures"></a>
+
+### GM12878 的 PCHi-C 比较图
+
+以下[原始图片](example/GM12878/fraction_odd)展示了 PctsNet（图中标为 **our**）、Cicero 和 JRIM 的结果。点击任意预览可打开原始 PDF。上面的脚本仅绘制 PctsNet。当前脚本对每个获得实验支持的峰对只计一次，原始优势比图未用当前脚本重新绘制。
+
+**按预测互作得分分组的优势比**
+
+| 第 1 组 | 第 2 组 | 第 3 组 |
+|---|---|---|
+| [![优势比 · 第 1 组](example/GM12878/fraction_odd/preview/odd_PCHIC_1.png)](example/GM12878/fraction_odd/odd_PCHIC_1.pdf) | [![优势比 · 第 2 组](example/GM12878/fraction_odd/preview/odd_PCHIC_2.png)](example/GM12878/fraction_odd/odd_PCHIC_2.pdf) | [![优势比 · 第 3 组](example/GM12878/fraction_odd/preview/odd_PCHIC_3.png)](example/GM12878/fraction_odd/odd_PCHIC_3.pdf) |
+
+**按实验得分分组的 PCHi-C 互作覆盖率**
+
+| 得分 ≤ 7 | 7 < 得分 ≤ 10 |
+|---|---|
+| [![PCHi-C 覆盖率 · 得分 ≤ 7](example/GM12878/fraction_odd/preview/fraction_PCHIC_5.png)](example/GM12878/fraction_odd/fraction_PCHIC_5.pdf) | [![PCHi-C 覆盖率 · 7 < 得分 ≤ 10](example/GM12878/fraction_odd/preview/fraction_PCHIC_8.png)](example/GM12878/fraction_odd/fraction_PCHIC_8.pdf) |
+
+| 10 < 得分 ≤ 20 | 得分 > 20 |
+|---|---|
+| [![PCHi-C 覆盖率 · 10 < 得分 ≤ 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_11.png)](example/GM12878/fraction_odd/fraction_PCHIC_11.pdf) | [![PCHi-C 覆盖率 · 得分 > 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_20.png)](example/GM12878/fraction_odd/fraction_PCHIC_20.pdf) |
