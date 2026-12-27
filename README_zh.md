@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)和[细胞轨迹与拟时序图](#pbmc-trajectory) |
+| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)和 [GeneSwitches 分析](#pbmc-geneswitches) |
 
 三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
@@ -447,7 +447,7 @@ Rscript --vanilla example/pbmc_10k/GO_enrichment.R \
 
 ### 第 0、3、5 簇的细胞轨迹与拟时序
 
-[查看 R 脚本](example/pbmc_10k/Trajectory_pseudotime.R) · [聚类标签](data/pbmc_10k/cluster.RDS) · [细胞坐标](data/pbmc_10k/fa_coordinates.csv)
+[trajectory_GeneSwitches.R](example/pbmc_10k/trajectory_GeneSwitches.R) · [聚类标签](data/pbmc_10k/cluster.RDS) · [细胞坐标](data/pbmc_10k/fa_coordinates.csv)
 
 | [细胞轨迹图（PDF）](example/pbmc_10k/clusters_trajectory.pdf) | [拟时序图（PDF）](example/pbmc_10k/clusters_pseudotime.pdf) |
 |---|---|
@@ -455,14 +455,32 @@ Rscript --vanilla example/pbmc_10k/GO_enrichment.R \
 
 Slingshot 以第 3 簇为起点，使用提供的细胞坐标拟合图中的黑色曲线。左图中，青绿色、紫色和珊瑚红色分别表示第 3、5、0 簇。右图中，颜色从深紫色到黄色表示拟时序从早到晚。
 
-安装 `Matrix`、`Seurat`、`slingshot`（Bioconductor）和 `viridisLite` 后，在仓库根目录运行以下命令。
+在仓库根目录运行一次以下命令，即可生成这两张图和下方的[四张基因表达及 GeneSwitches 图](#pbmc-geneswitches)。脚本需要 `Matrix`、`Seurat`、`viridisLite`、`fields`、`slingshot`、`SingleCellExperiment` 和 [GeneSwitches](https://github.com/SGDDNB/GeneSwitches)。
 
 ```bash
-Rscript --vanilla example/pbmc_10k/Trajectory_pseudotime.R \
+Rscript --vanilla example/pbmc_10k/trajectory_GeneSwitches.R \
   data/pbmc_10k/rna_filter.RDS \
   data/pbmc_10k/cluster.RDS \
   data/pbmc_10k/fa_coordinates.csv \
-  results_pbmc_10k
+  results_pbmc_10k/trajectory
 ```
 
 请保持原始行顺序。`cluster.RDS` 中的 `V1` 列与 RNA 矩阵的列一一对应。`fa_coordinates.csv` 中的 `x,y` 坐标按筛选出第 0、3、5 簇后的细胞顺序排列。两个文件均不含细胞 ID。
+
+<a name="pbmc-geneswitches"></a>
+
+### LEF1 和 RORA 沿细胞轨迹的表达及基因开关分析
+
+[轨迹分析脚本](example/pbmc_10k/trajectory_GeneSwitches.R)在相同的细胞坐标和拟合曲线上展示归一化后的 RNA 表达量。两张图分别使用各自的颜色范围。下方展示原始 PDF，重新运行脚本时会在表达图中添加图例。
+
+| [LEF1 表达图（PDF）](example/pbmc_10k/expressiom_LEF1.pdf) | [RORA 表达图（PDF）](example/pbmc_10k/expressiom_RORA.pdf) |
+|---|---|
+| [![LEF1 沿细胞轨迹的表达](example/pbmc_10k/expressiom_LEF1.png)](example/pbmc_10k/expressiom_LEF1.pdf) | [![RORA 沿细胞轨迹的表达](example/pbmc_10k/expressiom_RORA.png)](example/pbmc_10k/expressiom_RORA.pdf) |
+
+GeneSwitches 使用同一次 Slingshot 拟合得到的拟时间，分别分析两段轨迹。每个点代表一个基因，横坐标表示估计的开关时间。水平线上方表示基因开启，下方表示基因关闭。点到水平线的距离表示模型拟合优度（伪 R²）。
+
+| [第 3 簇 → 第 5 簇（PDF）](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.pdf) | [第 5 簇 → 第 0 簇（PDF）](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.pdf) |
+|---|---|
+| [![第 3、5 簇的基因开关时间轴](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.pdf) | [![第 5、0 簇的基因开关时间轴](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.pdf) |
+
+每段轨迹从表面蛋白编码基因和转录因子中合计选取最多 30 个基因，再从全部基因排名前 30 的结果中补入未重复的基因。不同运行之间，随机下采样结果和标签位置可能有所变化。

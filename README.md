@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | View the UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go) and [trajectory and pseudotime](#pbmc-trajectory) |
+| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory) and [GeneSwitches](#pbmc-geneswitches) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
 
@@ -447,7 +447,7 @@ The heatmap combines the 20 Gene Ontology biological process terms with the lowe
 
 ### Cell trajectory and pseudotime across clusters 0, 3 and 5
 
-[R script](example/pbmc_10k/Trajectory_pseudotime.R) · [Cluster labels](data/pbmc_10k/cluster.RDS) · [Cell coordinates](data/pbmc_10k/fa_coordinates.csv)
+[trajectory_GeneSwitches.R](example/pbmc_10k/trajectory_GeneSwitches.R) · [Cluster labels](data/pbmc_10k/cluster.RDS) · [Cell coordinates](data/pbmc_10k/fa_coordinates.csv)
 
 | [Cell trajectory (PDF)](example/pbmc_10k/clusters_trajectory.pdf) | [Pseudotime (PDF)](example/pbmc_10k/clusters_pseudotime.pdf) |
 |---|---|
@@ -455,14 +455,32 @@ The heatmap combines the 20 Gene Ontology biological process terms with the lowe
 
 Slingshot fits the black curve to the supplied coordinates, starting in cluster 3. The left panel shows clusters 3 (teal), 5 (purple) and 0 (coral). The right panel shows increasing pseudotime from dark purple to yellow.
 
-Run from the repository root with `Matrix`, `Seurat`, `slingshot` (Bioconductor) and `viridisLite` installed.
+Run the following command once from the repository root to generate these two panels and the four [GeneSwitches and expression panels](#pbmc-geneswitches) below. The script uses `Matrix`, `Seurat`, `viridisLite`, `fields`, `slingshot`, `SingleCellExperiment` and [GeneSwitches](https://github.com/SGDDNB/GeneSwitches).
 
 ```bash
-Rscript --vanilla example/pbmc_10k/Trajectory_pseudotime.R \
+Rscript --vanilla example/pbmc_10k/trajectory_GeneSwitches.R \
   data/pbmc_10k/rna_filter.RDS \
   data/pbmc_10k/cluster.RDS \
   data/pbmc_10k/fa_coordinates.csv \
-  results_pbmc_10k
+  results_pbmc_10k/trajectory
 ```
 
 Keep both inputs in their original order. The `V1` column in `cluster.RDS` follows the columns of the RNA matrix. The `x,y` rows in `fa_coordinates.csv` follow the same order after selecting clusters 0, 3 and 5. Neither file contains cell IDs.
+
+<a name="pbmc-geneswitches"></a>
+
+### LEF1 and RORA expression and gene switching along the trajectory
+
+The [trajectory script](example/pbmc_10k/trajectory_GeneSwitches.R) overlays normalized RNA expression on the same cells and fitted curve. Each map uses its own color scale. The original PDFs are shown below. The script adds legends when regenerating the maps.
+
+| [LEF1 expression (PDF)](example/pbmc_10k/expressiom_LEF1.pdf) | [RORA expression (PDF)](example/pbmc_10k/expressiom_RORA.pdf) |
+|---|---|
+| [![LEF1 expression along the PBMC trajectory](example/pbmc_10k/expressiom_LEF1.png)](example/pbmc_10k/expressiom_LEF1.pdf) | [![RORA expression along the PBMC trajectory](example/pbmc_10k/expressiom_RORA.png)](example/pbmc_10k/expressiom_RORA.pdf) |
+
+GeneSwitches analyzes the two segments separately using pseudotime from the same Slingshot fit. Each point represents a gene. Its horizontal position indicates the estimated switching time. Points above the line represent genes switching on and those below it represent genes switching off. Distance from the line shows the model's pseudo-R².
+
+| [Clusters 3 → 5 (PDF)](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.pdf) | [Clusters 5 → 0 (PDF)](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.pdf) |
+|---|---|
+| [![Gene switching in clusters 3 and 5](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.pdf) | [![Gene switching in clusters 5 and 0](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.pdf) |
+
+For each segment, the script selects up to 30 surface protein genes and transcription factors combined, then adds genes from the top 30 across all gene types without duplicating entries. Downsampling and label placement can vary between runs.
