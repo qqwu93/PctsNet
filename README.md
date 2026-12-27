@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings and Signac labels](data/pbmc_10k) | View the UMAP, [marker gene dot plot](#pbmc-dotplot) and [differential expression heatmap](#pbmc-heatmap) |
+| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, Signac labels and markers](data/pbmc_10k) | View the UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap) and [GO enrichment](#pbmc-go) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
 
@@ -423,3 +423,21 @@ Rscript --vanilla example/pbmc_10k/differential_expression.R \
   /path/to/clusters_by_cell.csv \
   results_pbmc_10k/differential_expression.pdf
 ```
+
+<a name="pbmc-go"></a>
+
+### Gene Ontology enrichment across clusters 0, 3 and 5
+
+[View the R script](example/pbmc_10k/GO_enrichment.R) · [Download the marker table](data/pbmc_10k/markers.RDS) · [Open the original heatmap (PDF)](example/pbmc_10k/GO_enrichment.pdf)
+
+<a href="example/pbmc_10k/GO_enrichment.pdf"><img src="example/pbmc_10k/GO_enrichment.png" alt="Gene Ontology biological process enrichment heatmap for PBMC clusters 3, 5 and 0, from left to right" width="800"></a>
+
+Start with the supplied `markers.RDS` to run this example independently of the differential expression step. The script uses all positive marker genes for each cluster and requires `clusterProfiler`, `org.Hs.eg.db`, `pheatmap`, `dplyr`, `tidyr` and `ggplot2`.
+
+```bash
+Rscript --vanilla example/pbmc_10k/GO_enrichment.R \
+  data/pbmc_10k/markers.RDS \
+  results_pbmc_10k/GO_enrichment.pdf
+```
+
+The heatmap combines the 20 Gene Ontology biological process terms with the lowest adjusted P values in each cluster. Colors show `−log10(adjusted P)` standardized within each row. Red indicates a higher score for that term relative to the other clusters. Results may vary with the annotation database version.

@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入和 Signac 聚类标签](data/pbmc_10k) | 查看 UMAP 图、[标记基因表达点图](#pbmc-dotplot)和[差异表达热图](#pbmc-heatmap) |
+| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、Signac 聚类标签和标记基因表](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)和 [GO 富集热图](#pbmc-go) |
 
 三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
@@ -423,3 +423,21 @@ Rscript --vanilla example/pbmc_10k/differential_expression.R \
   /path/to/clusters_by_cell.csv \
   results_pbmc_10k/differential_expression.pdf
 ```
+
+<a name="pbmc-go"></a>
+
+### 第 0、3、5 簇的 GO 生物过程富集分析
+
+[查看 R 脚本](example/pbmc_10k/GO_enrichment.R) · [下载标记基因表](data/pbmc_10k/markers.RDS) · [查看原始热图（PDF）](example/pbmc_10k/GO_enrichment.pdf)
+
+<a href="example/pbmc_10k/GO_enrichment.pdf"><img src="example/pbmc_10k/GO_enrichment.png" alt="PBMC 的 GO 生物过程富集热图，从左到右依次为第 3、5、0 簇" width="800"></a>
+
+直接使用仓库中的 `markers.RDS` 即可运行本示例，无需重新进行差异表达分析。脚本使用各簇的全部正向标记基因，依赖 `clusterProfiler`、`org.Hs.eg.db`、`pheatmap`、`dplyr`、`tidyr` 和 `ggplot2`。
+
+```bash
+Rscript --vanilla example/pbmc_10k/GO_enrichment.R \
+  data/pbmc_10k/markers.RDS \
+  results_pbmc_10k/GO_enrichment.pdf
+```
+
+每个簇按校正后 P 值从小到大选取前 20 个 GO 生物过程条目，再取并集绘制热图。颜色表示按行标准化的 `−log10(校正后 P 值)`，红色表示该条目在当前簇中的得分相对较高。注释数据库的版本可能影响结果。
