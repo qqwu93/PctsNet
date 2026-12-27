@@ -331,13 +331,13 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 
 <a name="pchic-figures"></a>
 
-### GM12878 的 PCHi-C 比较图
+### GM12878 中 PCHi-C 对 PctsNet 预测互作的支持情况
 
-以下[原始图片](example/GM12878/fraction_odd)展示了 PctsNet（图中标为 **our**）、Cicero 和 JRIM 的结果。点击任意预览可打开原始 PDF。上面的脚本仅绘制 PctsNet。当前脚本对每个获得实验支持的峰对只计一次，原始优势比图未用当前脚本重新绘制。
+以下 [7 张图](example/GM12878/fraction_odd)展示了不同基因组距离下 PctsNet 的互作富集程度和覆盖率。点击任意预览可打开原始 PDF，具体数值请参考第 14 步生成的结果表。
 
 **按预测互作得分分组的优势比**
 
-| 第 1 组 | 第 2 组 | 第 3 组 |
+| 0 < r < 0.1 | 0.1 ≤ r < 0.2 | r ≥ 0.2 |
 |---|---|---|
 | [![优势比 · 第 1 组](example/GM12878/fraction_odd/preview/odd_PCHIC_1.png)](example/GM12878/fraction_odd/odd_PCHIC_1.pdf) | [![优势比 · 第 2 组](example/GM12878/fraction_odd/preview/odd_PCHIC_2.png)](example/GM12878/fraction_odd/odd_PCHIC_2.pdf) | [![优势比 · 第 3 组](example/GM12878/fraction_odd/preview/odd_PCHIC_3.png)](example/GM12878/fraction_odd/odd_PCHIC_3.pdf) |
 

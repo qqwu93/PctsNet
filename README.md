@@ -331,13 +331,13 @@ The example above uses PCHi-C as the experimental reference. For [GM12878 RNAPII
 
 <a name="pchic-figures"></a>
 
-### GM12878 PCHi-C comparison figures
+### PCHi-C support for PctsNet predictions in GM12878
 
-These [original figures](example/GM12878/fraction_odd) compare PctsNet (**our**), Cicero and JRIM. Select any preview to open its PDF. The example above plots PctsNet alone. The archived odds ratio panels have not been regenerated with the current script, which counts each supported pair once.
+The [seven panels](example/GM12878/fraction_odd) show PctsNet enrichment and coverage by genomic distance. Select a preview to open the original PDF. For numerical estimates, use the tables generated in step 14.
 
 **Odds ratios by predicted interaction score**
 
-| Group 1 | Group 2 | Group 3 |
+| 0 < r < 0.1 | 0.1 ≤ r < 0.2 | r ≥ 0.2 |
 |---|---|---|
 | [![Odds ratio · Group 1](example/GM12878/fraction_odd/preview/odd_PCHIC_1.png)](example/GM12878/fraction_odd/odd_PCHIC_1.pdf) | [![Odds ratio · Group 2](example/GM12878/fraction_odd/preview/odd_PCHIC_2.png)](example/GM12878/fraction_odd/odd_PCHIC_2.pdf) | [![Odds ratio · Group 3](example/GM12878/fraction_odd/preview/odd_PCHIC_3.png)](example/GM12878/fraction_odd/odd_PCHIC_3.pdf) |
 
