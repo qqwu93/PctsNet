@@ -13,7 +13,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 
 <a name="preprocessing"></a>
 
-## 预处理 · 从计数矩阵生成峰嵌入
+## 从计数矩阵到各细胞簇的峰互作网络
 
 预处理需要 [PctsNet](#安装和验证)、bedtools、HOMER（含 hg19 数据）和 MEME Suite。从仓库根目录开始，在同一个 Bash 终端依次执行以下命令。
 
@@ -150,7 +150,7 @@ pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
 | `cell_metrics.json` | 簇数、聚类参数和 ARI、AMI、NMI 等评估指标 |
 | `cell_training.csv` | 每轮的总损失及各项损失 |
 
-后续构建峰互作网络时，使用前两个文件按预测簇划分细胞并计算峰特征。使用 `pctsnet-run` 时无需单独执行第 7、8 步。
+第 9 步和第 10 步均使用细胞嵌入和预测簇标签。UMAP 坐标仅用于可视化。
 
 ### 9. 使用 UMAP 展示细胞聚类结果
 
@@ -166,6 +166,45 @@ Rscript --vanilla pctsnet_preprocess/plot_umap.R \
 **细胞系示例** · [下载 UMAP 图（PDF）](example/reference/cellline_umap.pdf)
 
 <img src="example/reference/cellline_umap.png" alt="细胞系 UMAP 图，颜色和数字表示预测得到的 0 至 4 号细胞簇" width="480">
+
+### 10. 拼接细胞嵌入与峰嵌入
+
+[contact.py](pctsnet_preprocess/contact.py) 按细胞 ID 和峰 ID 对齐第 6 步的计数矩阵、峰嵌入与第 8 步的 `cell_embeddings.csv`、`cell_clusters.tsv`。对于每个预测簇中的每个峰，程序选取该峰可及的细胞，计算这些细胞的嵌入均值。若该簇内没有细胞在此峰上可及，则在标准化前将其均值向量设为零。
+
+```bash
+pctsnet-contact --counts results_train/count_matrix_filter2.RDS \
+  --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv \
+  --out stages/combined
+```
+
+程序分别对两组特征按列进行标准化，再将 64 维细胞嵌入均值与 16 维峰嵌入拼接为每个峰的 80 维特征。每个簇的计数子矩阵和拼接矩阵分别保存为 `stages/combined/` 下的 `counts_<id>.npz` 和 `combined_<id>.pkl`。其中 `<id>` 为 `cell_clusters.tsv` 中的预测簇编号。
+
+### 11. 构建基因组滑动窗口和距离权重矩阵
+
+[slide_window_distance.py](pctsnet_preprocess/slide_window_distance.py) 按染色体对峰进行分组，根据峰的起始坐标构建宽度为 500 kb、步长为 250 kb 的重叠窗口。
+
+```bash
+pctsnet-windows --combined-dir stages/combined --out stages/windows
+```
+
+每个簇的窗口特征矩阵和对应的距离权重矩阵分别保存为 `stages/windows/` 下的 `<id>_windows.pkl` 和 `<id>_distances.pkl`。
+
+### 12. 预测每个细胞簇的峰互作网络
+
+[peak_embedding_GCN_per_type.py](pctsnet_preprocess/peak_embedding_GCN_per_type.py) 为每个预测簇独立训练一个 VGAE 模型，同一簇内所有符合条件的窗口共享该模型。
+
+```bash
+pctsnet-peaks --data-dir stages/windows --output-dir stages/networks \
+  --cell-types all --device auto --seed 4500 --pairs-only
+```
+
+每个簇的峰互作网络保存为 `stages/networks/pairs_<id>.csv.gz`。互作得分为两个峰的嵌入向量之间的 Pearson 相关系数。同一无向峰对出现在多个窗口时，取其在各窗口中得分的算术平均值。
+
+| 列名 | 含义 |
+|---|---|
+| `peak1`、`peak2` | 两个峰的基因组坐标 |
+| `pearson` | 平均 Pearson 相关系数，任一窗口的相关系数未定义时记为 `NA` |
+| `n_windows` | 该峰对出现的窗口数 |
 
 ## 安装和验证
 
@@ -216,7 +255,7 @@ docker run --rm pctsnet:0.2.1
 pctsnet-run --data-dir results_train --output-dir run --device auto --seed 4500
 ```
 
-PctsNet 先使用 [Signac 进行 LSI 降维](pctsnet_preprocess/signac_to_python.R)，再进行[细胞聚类](pctsnet_preprocess/cell_line.py)。在每个簇内，程序将[峰特征与该峰可及的细胞嵌入均值拼接](pctsnet_preprocess/contact.py)，随后使用[簇内所有窗口共享的模型](pctsnet_preprocess/peak_embedding_GCN_per_type.py)预测互作。同一峰对在不同窗口中的得分取平均值。
+该命令依次执行第 7–8 步和第 10–12 步。第 9 步的 UMAP 可视化单独执行。
 
 | 输出 | 内容 |
 |---|---|
@@ -233,8 +272,9 @@ PctsNet 先使用 [Signac 进行 LSI 降维](pctsnet_preprocess/signac_to_python
 pctsnet-node2vec --ppi work/protein_protein.txt --out tf_vectors.txt
 pctsnet-lsi --data-dir results_train --out stages/lsi
 pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
-pctsnet-windows --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
-pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto
+pctsnet-contact --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/combined
+pctsnet-windows --combined-dir stages/combined --out stages/windows
+pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto --seed 4500 --pairs-only
 ```
 
 使用 `pctsnet-embed --help` 和 `pctsnet-run --help` 查看输入格式、运行设备和训练参数。

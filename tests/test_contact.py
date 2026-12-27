@@ -14,7 +14,8 @@ if not all(find_spec(pkg) for pkg in ("pandas", "scipy", "sklearn")):
 import pandas as pd
 from scipy import sparse
 
-from pctsnet_preprocess.contact import build_windows, layout, mean_accessible
+from pctsnet_preprocess.contact import build_windows, contact_main, layout, mean_accessible
+from pctsnet_preprocess.slide_window_distance import main as windows_main
 
 
 class ContactTests(unittest.TestCase):
@@ -97,6 +98,29 @@ class ContactTests(unittest.TestCase):
             ref = [[max(1, abs(a - b)) ** -0.75 for b in starts] for a in starts]
             np.testing.assert_allclose(weights[i], ref)
         self.assertEqual(weights[0][1, 2], 1.0)  # Distinct peaks with the same start.
+
+    def test_two_commands_preserve_original_windows_and_cluster_ids(self):
+        combined = self.root / "combined"
+        split = self.root / "split"
+        inputs = ["--counts", str(self.counts), "--cells-dir", str(self.root),
+                  "--peak-embedding", str(self.peaks)]
+        settings = ["--window-size", "100", "--step-size", "50", "--min-peaks", "2"]
+        contact_main(inputs + ["--out", str(combined)])
+        self.assertFalse(list(combined.glob("*_windows.pkl")))
+        windows_main(["--combined-dir", str(combined), "--out", str(split)] + settings)
+        windows_main(inputs + ["--out", str(self.out)] + settings)
+        for name in ("windows.tsv", "cluster_summary.tsv"):
+            self.assertEqual((split / name).read_bytes(), (self.out / name).read_bytes())
+        for cid in (2, 7):
+            for suffix in ("windows", "distances"):
+                name = f"{cid}_{suffix}.pkl"
+                actual, expected = (pd.read_pickle(root / name) for root in (split, self.out))
+                self.assertEqual(len(actual), len(expected))
+                for a, b in zip(actual, expected):
+                    if suffix == "windows":
+                        pd.testing.assert_frame_equal(a, b)
+                    else:
+                        np.testing.assert_array_equal(a, b)
 
     def test_mismatched_ids_rejected_before_writing(self):
         for file, old, kind in [("cell_clusters.tsv", "x-a", "Cluster cell"),

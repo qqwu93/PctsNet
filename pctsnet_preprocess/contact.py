@@ -1,8 +1,6 @@
-"""Split counts by predicted cluster, aggregate cell vectors and build genomic windows."""
+"""Combine accessible-cell and peak embeddings for each predicted cluster."""
 import argparse
 import csv
-import pickle
-import re
 import subprocess
 import warnings
 from pathlib import Path
@@ -13,6 +11,12 @@ import pandas as pd
 from scipy import sparse
 from scipy.io import mmread
 from sklearn.preprocessing import StandardScaler
+
+# Keep these helpers importable from contact for existing Python callers.
+if __package__:
+    from .slide_window_distance import distance_weights, layout, save_windows
+else:
+    from slide_window_distance import distance_weights, layout, save_windows
 
 
 def read_table(path, sep=","):
@@ -77,38 +81,9 @@ def mean_accessible(counts, embedding):
     return np.divide(sums, totals, out=np.zeros_like(sums), where=totals > 0)
 
 
-def layout(peak_ids, window_size=500000, step_size=250000, min_rows=10):
-    """Use peak starts, closed windows, and a separate origin per chromosome."""
-    if not 0 < step_size <= window_size or min_rows < 2:
-        raise ValueError("Require 0 < step <= window size and at least two peaks per window.")
-    groups = {}
-    for i, peak in enumerate(peak_ids):
-        match = re.fullmatch(r"([^:\s]+):(\d+)-(\d+)", peak)
-        if not match or int(match[2]) > int(match[3]):
-            raise ValueError(f"Invalid peak ID: {peak}. Expected chr:start-end.")
-        groups.setdefault(match[1], []).append((int(match[2]), i))
-    for chrom in sorted(groups):
-        entries = sorted(groups[chrom])
-        starts, indices = np.asarray(entries, dtype=np.int64).T
-        # Preserve the historical exclusive final start, including a single
-        # initial window for a contig on which all peaks share one start.
-        stop = max(int(starts[-1]), int(starts[0]) + 1)
-        for start in range(int(starts[0]), stop, step_size):
-            lo = starts.searchsorted(start)
-            hi = starts.searchsorted(start + window_size, side="right")
-            if hi - lo >= min_rows:
-                yield chrom, start, indices[lo:hi], starts[lo:hi]
-
-
-def distance_weights(starts):
-    # Distinct peaks can share a start. Bound their separation below by 1 bp
-    # to avoid infinities and give them the same weight as adjacent starts.
-    distance = np.abs(starts[:, None] - starts[None, :])
-    return np.power(np.maximum(distance, 1), -0.75)
-
-
-def build_windows(counts_path, cells_dir, peak_csv, out, *, window_size=500000,
-                  step_size=250000, min_peaks=31, cell_types=None, rscript="Rscript"):
+def _combined_matrices(counts_path, cells_dir, peak_csv, out, *, cell_types=None,
+                       rscript="Rscript"):
+    """Write per-cluster inputs and yield one matrix at a time to the next stage."""
     cells_dir, out = Path(cells_dir), Path(out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise ValueError(f"Choose a new or empty output directory: {out}")
@@ -127,25 +102,11 @@ def build_windows(counts_path, cells_dir, peak_csv, out, *, window_size=500000,
     if not np.isfinite(z.to_numpy(dtype=float)).all() or not np.isfinite(vectors.to_numpy(dtype=float)).all():
         raise ValueError("Cell and peak vectors must be finite.")
     if z.shape[1] != 64 or vectors.shape[1] != 16:
-        raise ValueError("Require 64 cell features and 16 peak features. Retrain archived 128-D vectors.")
-    # Keep the source script's 10-peak cutoff for window construction. Training
-    # filters to 31 by default, preserving its original window indices and seeds.
-    windows = list(layout(peaks, window_size, step_size, min(10, min_peaks)))
-    if not any(len(w[2]) >= min_peaks for w in windows):
-        raise ValueError(f"No window has at least {min_peaks} peaks. Check the coordinates and input size.")
+        raise ValueError("Expected 64 cell embedding columns and 16 peak embedding columns.")
     out.mkdir(parents=True, exist_ok=True)
     peaks.to_frame(index=False).to_csv(out / "peak_ids.tsv", sep="\t", index=False)
-    with (out / "windows.tsv").open("x", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f, delimiter="\t")
-        writer.writerow(["source_index", "chromosome", "start", "end", "peaks", "eligible"])
-        for i, (chrom, start, idx, _) in enumerate(windows):
-            writer.writerow([i, chrom, start, start + window_size, len(idx), int(len(idx) >= min_peaks)])
-
     scaled_peak = StandardScaler().fit_transform(vectors.to_numpy(dtype=float))
     colnames = [f"cell_{i+1}" for i in range(z.shape[1])] + [f"peak_{i+1}" for i in range(vectors.shape[1])]
-    # Coordinates and distances are identical across clusters. Compute once.
-    weights = [distance_weights(w[3]) for w in windows]
-    details = []
     for cid in types:
         mask = labels == cid
         sub = counts[:, mask]
@@ -157,36 +118,67 @@ def build_windows(counts_path, cells_dir, peak_csv, out, *, window_size=500000,
         scaled_cell = StandardScaler().fit_transform(means.astype(np.float64))
         matrix = pd.DataFrame(np.column_stack((scaled_cell, scaled_peak)), index=peaks, columns=colnames)
         matrix.to_pickle(out / f"combined_{cid}.pkl")
-        frames = [matrix.iloc[w[2]] for w in windows]
-        for suffix, values in (("windows", frames), ("distances", weights)):
-            with (out / f"{cid}_{suffix}.pkl").open("xb") as f:
-                pickle.dump(values, f, protocol=pickle.HIGHEST_PROTOCOL)
-        details.append((cid, sub.shape[1], sub.shape[0], matrix.shape[1], len(frames),
-                        sum(len(frame) >= min_peaks for frame in frames)))
-        print(f"Cluster {cid}: {sub.shape[1]} cells, {len(peaks)} peaks, "
-              f"{matrix.shape[1]} features, {details[-1][-1]} training windows", flush=True)
-        del sub, means, matrix, frames, scaled_cell
-    pd.DataFrame(details, columns=["cluster", "cells", "peaks", "features", "windows", "eligible_windows"]
-                 ).to_csv(out / "cluster_summary.tsv", sep="\t", index=False)
-    return types
+        yield cid, sub.shape[1], matrix
+        del sub, means, matrix, scaled_cell
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--counts", type=Path, required=True, help="Filtered peak-by-cell counts (RDS or CSV)")
-    p.add_argument("--rscript", default="Rscript", help="Rscript executable for reading RDS counts")
-    p.add_argument("--cells-dir", type=Path, required=True)
-    p.add_argument("--peak-embedding", type=Path, required=True)
-    p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--cell-types", nargs="+", type=int)
-    p.add_argument("--window-size", type=int, default=500000)
-    p.add_argument("--step-size", type=int, default=250000)
-    p.add_argument("--min-peaks", type=int, default=31)
-    args = p.parse_args()
+def build_combined(counts_path, cells_dir, peak_csv, out, *, cell_types=None, rscript="Rscript"):
+    """Save a manifest after all cluster matrices have been written."""
+    matrices = _combined_matrices(counts_path, cells_dir, peak_csv, out,
+                                  cell_types=cell_types, rscript=rscript)
+    rows = []
+    for cid, n_cells, matrix in matrices:
+        rows.append((cid, n_cells, *matrix.shape))
+        print(f"Cluster {cid}: {n_cells} cells, {len(matrix)} peaks, {matrix.shape[1]} features",
+              flush=True)
+        del matrix
+    pd.DataFrame(rows, columns=["cluster", "cells", "peaks", "features"]).to_csv(
+        Path(out) / "cluster_summary.tsv", sep="\t", index=False)
+    return [row[0] for row in rows]
+
+
+def build_windows(counts_path, cells_dir, peak_csv, out, *, window_size=500000,
+                  step_size=250000, min_peaks=31, cell_types=None, rscript="Rscript"):
+    """Stream matrices to window construction in the original one-command workflow."""
+    matrices = _combined_matrices(counts_path, cells_dir, peak_csv, out,
+                                  cell_types=cell_types, rscript=rscript)
+    return save_windows(matrices, out, window_size=window_size, step_size=step_size,
+                        min_peaks=min_peaks)
+
+
+def _inputs(parser):
+    parser.add_argument("--counts", type=Path, required=True, help="Filtered peak-by-cell counts (RDS or CSV)")
+    parser.add_argument("--cells-dir", type=Path, required=True,
+                        help="Directory with cell_clusters.tsv and cell_embeddings.csv")
+    parser.add_argument("--peak-embedding", type=Path, required=True, help="16-dimensional peak_embedding.csv")
+    parser.add_argument("--rscript", default="Rscript")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--cell-types", nargs="+", type=int)
+
+
+def contact_main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    _inputs(parser)
+    args = parser.parse_args(argv)
+    try:
+        build_combined(args.counts, args.cells_dir, args.peak_embedding, args.out,
+                       cell_types=args.cell_types, rscript=args.rscript)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"Feature concatenation failed: {exc}\n")
+
+
+def main(argv=None):
+    """Legacy pctsnet-windows invocation with direct counts and embedding inputs."""
+    parser = argparse.ArgumentParser(description="Combine features and construct genomic windows.")
+    _inputs(parser)
+    parser.add_argument("--window-size", type=int, default=500000)
+    parser.add_argument("--step-size", type=int, default=250000)
+    parser.add_argument("--min-peaks", type=int, default=31)
+    args = parser.parse_args(argv)
     build_windows(args.counts, args.cells_dir, args.peak_embedding, args.out,
                   window_size=args.window_size, step_size=args.step_size,
                   min_peaks=args.min_peaks, cell_types=args.cell_types, rscript=args.rscript)
 
 
 if __name__ == "__main__":
-    main()
+    contact_main()

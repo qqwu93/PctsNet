@@ -13,7 +13,7 @@ The examples are independent. For the PCHi-C comparison, skip directly to [GM128
 
 <a name="preprocessing"></a>
 
-## Preprocessing from a count matrix to peak embeddings
+## From a count matrix to cluster-specific peak interaction networks
 
 Preprocessing requires [PctsNet](#install-and-verify), bedtools, HOMER with hg19, and MEME Suite. Run the steps in a single Bash session, starting at the repository root.
 
@@ -150,7 +150,7 @@ With `--device auto`, the program uses a CUDA GPU when available and the CPU oth
 | `cell_metrics.json` | Cluster count, settings and evaluation metrics including ARI, AMI and NMI |
 | `cell_training.csv` | Total loss and individual loss terms by epoch |
 
-The next stage uses the first two files to group cells by predicted cluster and compute peak features. The full `pctsnet-run` command already includes steps 7 and 8.
+Steps 9 and 10 both use the cell embeddings and predicted cluster assignments. The UMAP coordinates are used only for visualization.
 
 ### 9. Visualize cell clusters with UMAP
 
@@ -166,6 +166,45 @@ The script saves the plot to `stages/figures/cellline_umap.pdf`.
 **Cell-line example** · [Download the UMAP figure (PDF)](example/reference/cellline_umap.pdf)
 
 <img src="example/reference/cellline_umap.png" alt="UMAP of cells colored by predicted Louvain cluster, with clusters labeled 0 through 4" width="480">
+
+### 10. Combine cell and peak embeddings
+
+[contact.py](pctsnet_preprocess/contact.py) aligns the filtered counts and peak embeddings from step 6 with `cell_embeddings.csv` and `cell_clusters.tsv` from step 8. Within each predicted cluster, it averages the embeddings of cells in which a given peak is accessible. A peak with no accessible cells in that cluster receives a zero vector before standardization.
+
+```bash
+pctsnet-contact --counts results_train/count_matrix_filter2.RDS \
+  --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv \
+  --out stages/combined
+```
+
+The program standardizes the two feature sets separately across peaks and concatenates them into 80 features per peak (64 cell-derived and 16 peak features). It saves the count submatrix and combined features for each cluster as `counts_<id>.npz` and `combined_<id>.pkl` in `stages/combined/`. The cluster ID comes from `cell_clusters.tsv`.
+
+### 11. Construct genomic windows and distance weights
+
+[slide_window_distance.py](pctsnet_preprocess/slide_window_distance.py) groups peaks by chromosome and places them into overlapping 500 kb windows at 250 kb intervals, using peak start coordinates.
+
+```bash
+pctsnet-windows --combined-dir stages/combined --out stages/windows
+```
+
+For each cluster, `stages/windows/` contains the feature matrices in `<id>_windows.pkl` and the corresponding distance weights in `<id>_distances.pkl`.
+
+### 12. Predict a peak interaction network for each cluster
+
+[peak_embedding_GCN_per_type.py](pctsnet_preprocess/peak_embedding_GCN_per_type.py) trains one VGAE per predicted cluster. All eligible windows within that cluster share the same model.
+
+```bash
+pctsnet-peaks --data-dir stages/windows --output-dir stages/networks \
+  --cell-types all --device auto --seed 4500 --pairs-only
+```
+
+Each `stages/networks/pairs_<id>.csv.gz` file contains one network. The interaction score is the Pearson correlation between the learned peak embeddings. For an unordered peak pair present in multiple windows, PctsNet averages its scores across those windows.
+
+| Column | Description |
+|---|---|
+| `peak1`, `peak2` | Genomic coordinates of the two peaks |
+| `pearson` | Mean Pearson correlation, or `NA` if any contributing correlation is undefined |
+| `n_windows` | Number of windows containing the pair |
 
 ## Install and verify
 
@@ -216,7 +255,7 @@ The pipeline reads `count_matrix_filter2.RDS` and `peak_embedding.csv` from the 
 pctsnet-run --data-dir results_train --output-dir run --device auto --seed 4500
 ```
 
-PctsNet performs [Signac LSI](pctsnet_preprocess/signac_to_python.R) and [cell clustering](pctsnet_preprocess/cell_line.py). For each cluster, it [combines peak features with the mean embedding of accessible cells](pctsnet_preprocess/contact.py) and [trains a shared peak model across windows](pctsnet_preprocess/peak_embedding_GCN_per_type.py). Scores for repeated peak pairs are averaged across windows.
+This command runs steps 7–8 and 10–12 together. Step 9 is a separate visualization.
 
 | Output | Contents |
 |---|---|
@@ -233,8 +272,9 @@ PctsNet performs [Signac LSI](pctsnet_preprocess/signac_to_python.R) and [cell c
 pctsnet-node2vec --ppi work/protein_protein.txt --out tf_vectors.txt
 pctsnet-lsi --data-dir results_train --out stages/lsi
 pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
-pctsnet-windows --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
-pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto
+pctsnet-contact --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/combined
+pctsnet-windows --combined-dir stages/combined --out stages/windows
+pctsnet-peaks --data-dir stages/windows --output-dir stages/networks --cell-types all --device auto --seed 4500 --pairs-only
 ```
 
 Use `pctsnet-embed --help` and `pctsnet-run --help` for other input formats, device options and training settings.
