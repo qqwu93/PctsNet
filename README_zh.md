@@ -327,7 +327,7 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 
 在每个距离区间内，优势比衡量各 Pearson 得分组相对于背景峰对获得 PCHi-C 支持的富集程度。每个无向峰对只计一次，计算优势比及其 95% Wald 置信区间时，对四格表的每格加 0.5。覆盖率为同一距离和实验得分组中，被预测网络覆盖的参考互作数除以符合条件的参考互作总数。PCHi-C 的覆盖范围有限，未获支持的峰对仍有待验证。
 
-仓库另附 [GM12878 RNAPII ChIA-PET 数据](data/GM12878/CHIA-PET/GSM1872887_GM12878_RNAPII_PET_clusters.txt)，本例只使用 PCHi-C 作为实验参考。
+以上示例以 PCHi-C 作为实验参考。使用 [GM12878 RNAPII ChIA-PET 数据](data/GM12878/CHIA-PET/GSM1872887_GM12878_RNAPII_PET_clusters.txt) 时，调整数据读取方式和得分分组后，即可按相同流程匹配峰对、计算富集程度和覆盖率并绘图。
 
 <a name="pchic-figures"></a>
 
