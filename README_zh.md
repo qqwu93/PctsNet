@@ -15,7 +15,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 
 ## 预处理 · 从计数矩阵生成峰嵌入
 
-先按[安装说明](#安装和验证)安装当前版本。从仓库根目录开始，在同一个 Bash 终端依次执行以下命令。请将示例路径替换为自己的文件路径。bedtools、HOMER（含 hg19 数据）和 MEME Suite 需要单独准备。下面的外部命令由用户执行，PctsNet 直接读取其输出。
+预处理需要 [PctsNet](#安装和验证)、bedtools、HOMER（含 hg19 数据）和 MEME Suite。从仓库根目录开始，在同一个 Bash 终端依次执行以下命令。
 
 ### 1. 过滤计数矩阵
 
@@ -39,7 +39,7 @@ cd work
 sed 's/[:-]/\t/g' peak_filter.txt > peak.bed
 ```
 
-此命令只更换分隔符。请确认原始坐标已采用 BED 的左闭右开、起点从 0 计数的约定，且染色体名称不含连字符。将 `male.hg19.fa` 替换为参考基因组 FASTA 的实际路径。
+此命令只更换分隔符。原始坐标应符合 BED 的左闭右开、起点从 0 计数的约定，且染色体名称不含连字符。本示例使用 FASTA 格式的 hg19 参考基因组（`male.hg19.fa`）。
 
 ```bash
 bedtools getfasta -fi male.hg19.fa -bed peak.bed -fo peak_seq.txt
@@ -85,9 +85,9 @@ pctsnet-motif-tf --work-dir . --jaspar "$JASPAR"
 pctsnet-ppi --work-dir . --string-dir ../data/STRING_database
 ```
 
-[stringdata_filter.R](pctsnet_preprocess/stringdata_filter.R) 读取这个 RDS 和 [STRING 人类 v12.0 数据](data/STRING_database)，保留 `experimental > 0` 且两端均为候选 TF 的互作，写入 `protein_protein.txt`。`protein_name1.RDS` 和 `protein_name2.RDS` 分别为原分析两列蛋白 ID 的历史名称映射。映射不完整，无法解析任一端名称的行会被跳过。无需联网查询。
+[stringdata_filter.R](pctsnet_preprocess/stringdata_filter.R) 从 [STRING v12.0 人类蛋白质互作表](data/STRING_database) 中筛选 `experimental > 0` 且两端均为候选 TF 的互作，排除任一端蛋白 ID 无法映射的记录，将结果写入 `protein_protein.txt`。
 
-可对照 cell_line 示例的 [motif_TF_predict.RDS](data/cell_line/motif_TF_predict.RDS) 和 [protein_protein.txt](data/cell_line/protein_protein.txt)。使用自己的数据时请重新生成这两个文件。
+细胞系示例提供了 [motif 与 TF 的对应关系](data/cell_line/motif_TF_predict.RDS)和 [TF 互作网络](data/cell_line/protein_protein.txt)。
 
 ### 6. 生成峰与 TF 的对应关系及 16 维峰嵌入
 
@@ -113,10 +113,8 @@ cd ..
 | `--matched-only` | 仅保留至少有一个命中 motif 能在 Tomtom 中匹配到 JASPAR 的峰 |
 | `--save-links` | 额外保存 `motif_to_TF.tsv` 和 `peak_TF.tsv.gz` |
 | `--save-report` | 额外保存含统计信息和软件版本的 `run.json` |
-| `--motif-tf FILE` | 当 JASPAR 缺少 TF 名称时，代替 `--jaspar` 传入每行格式为 `MOTIF ID TF` 的注释文件 |
-| `--tf-vectors FILE` | 复用与 PPI 对应的 16 维 Word2Vec 文本向量，跳过 Node2Vec 训练 |
 
-已有中间文件时，可用 `--filtered-counts`、`--bed`、`--fimo-tsv` 和 `--tomtom` 分别指定路径。程序保留工作目录中的原始文件。请为 `--out` 指定新目录或空目录。
+`pctsnet-embed` 的输出目录应为新目录或空目录。
 
 ### 7. 使用 Signac 进行 LSI 降维
 
@@ -197,7 +195,7 @@ docker run --rm pctsnet:0.2.1
 
 ## 示例一 · cell_line 细胞系的聚类与互作预测
 
-将[预处理](#preprocessing)输出的 `results_train/` 作为输入。若已有行顺序一致的 `count_matrix_filter2.RDS` 和 `peak_embedding.csv`，可直接通过 `--data-dir` 指定其所在目录。`metadata_filter.tsv` 仅用于基于标签的聚类评估。
+程序从[预处理](#preprocessing)生成的 `results_train/` 目录读取 `count_matrix_filter2.RDS` 和 `peak_embedding.csv`。两个文件的峰 ID 及排列顺序应一致。可选的 `metadata_filter.tsv` 仅用于基于标签的聚类评估。
 
 ```bash
 pctsnet-run --data-dir results_train --output-dir run --device auto --seed 4500

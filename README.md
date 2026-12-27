@@ -15,7 +15,7 @@ The examples are independent. For the PCHi-C comparison, skip directly to [GM128
 
 ## Preprocessing from a count matrix to peak embeddings
 
-[Install the current package](#install-and-verify) first. Start at the repository root and use the same Bash session throughout. Substitute your own paths for the example paths. Install bedtools, HOMER with hg19, and MEME Suite separately. Run the external commands below yourself. PctsNet reads their outputs.
+Preprocessing requires [PctsNet](#install-and-verify), bedtools, HOMER with hg19, and MEME Suite. Run the steps in a single Bash session, starting at the repository root.
 
 ### 1. Filter the count matrix
 
@@ -39,7 +39,7 @@ Split each peak ID, such as `chr1:10292-10791`, into three tab-separated fields 
 sed 's/[:-]/\t/g' peak_filter.txt > peak.bed
 ```
 
-This command only changes delimiters. It assumes zero-based, half-open BED coordinates and chromosome names without hyphens. Replace `male.hg19.fa` with the path to your reference genome FASTA.
+This command only changes delimiters. It assumes zero-based, half-open BED coordinates and chromosome names without hyphens. The example uses the hg19 reference genome in FASTA format (`male.hg19.fa`).
 
 ```bash
 bedtools getfasta -fi male.hg19.fa -bed peak.bed -fo peak_seq.txt
@@ -85,9 +85,9 @@ pctsnet-motif-tf --work-dir . --jaspar "$JASPAR"
 pctsnet-ppi --work-dir . --string-dir ../data/STRING_database
 ```
 
-[stringdata_filter.R](pctsnet_preprocess/stringdata_filter.R) reads this list and the [human STRING v12.0 data](data/STRING_database). It writes rows with `experimental > 0` and two candidate TFs to `protein_protein.txt`. The two original name lookups, `protein_name1.RDS` and `protein_name2.RDS`, apply to their respective columns. Their coverage is incomplete. Rows with either endpoint unresolved are excluded. No live API requests are needed.
+[stringdata_filter.R](pctsnet_preprocess/stringdata_filter.R) filters the [human STRING v12.0 interaction table](data/STRING_database) to pairs of candidate TFs with `experimental > 0`. It excludes pairs with an unmapped protein ID and writes the retained interactions to `protein_protein.txt`.
 
-The cell-line [motif_TF_predict.RDS](data/cell_line/motif_TF_predict.RDS) and [protein_protein.txt](data/cell_line/protein_protein.txt) are reference outputs. Regenerate both files for your own data.
+The cell-line example includes the [motif–TF mappings](data/cell_line/motif_TF_predict.RDS) and the [TF interaction network](data/cell_line/protein_protein.txt).
 
 ### 6. Link peaks to TFs and build 16-dimensional peak embeddings
 
@@ -113,10 +113,8 @@ The [preprocessing code](pctsnet_preprocess/stages.py) retains peaks with FIMO h
 | `--matched-only` | Keep only peaks with a FIMO hit matching a JASPAR motif via Tomtom |
 | `--save-links` | Also save `motif_to_TF.tsv` and `peak_TF.tsv.gz` |
 | `--save-report` | Also save counts and software versions to `run.json` |
-| `--motif-tf FILE` | Replace `--jaspar` with a `MOTIF ID TF` annotation file if the JASPAR database lacks TF names |
-| `--tf-vectors FILE` | Reuse 16-dimensional Word2Vec text vectors for the PPI network and skip Node2Vec training |
 
-To reuse files in other locations, pass `--filtered-counts`, `--bed`, `--fimo-tsv` and `--tomtom` individually. The work directory is preserved. Choose a new or empty directory for each `--out`.
+The output directory for `pctsnet-embed` must be new or empty.
 
 ### 7. Compute cell LSI coordinates with Signac
 
@@ -197,7 +195,7 @@ docker run --rm pctsnet:0.2.1
 
 ## Example 1. Cell-line clustering and network prediction
 
-Use the `results_train/` directory from [preprocessing](#preprocessing). If you already have `count_matrix_filter2.RDS` and `peak_embedding.csv` with matching peak IDs in the same order, pass their directory to `--data-dir`. The optional `metadata_filter.tsv` supplies labels for evaluation.
+The pipeline reads `count_matrix_filter2.RDS` and `peak_embedding.csv` from the `results_train/` directory generated during [preprocessing](#preprocessing). Peak IDs must match in both files and follow the same order. The optional `metadata_filter.tsv` supplies labels for evaluation.
 
 ```bash
 pctsnet-run --data-dir results_train --output-dir run --device auto --seed 4500
