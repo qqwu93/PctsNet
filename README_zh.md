@@ -162,10 +162,12 @@ pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
 
 ```bash
 Rscript --vanilla pctsnet_preprocess/plot_umap.R \
-  results_train/count_matrix_filter2.RDS stages/cells stages/figures/cellline_umap.pdf
+  results_train/count_matrix_filter2.RDS \
+  stages/cells/cell_embeddings.csv stages/cells/cell_clusters.tsv \
+  stages/figures/cellline_umap.pdf
 ```
 
-绘图结果保存为 `stages/figures/cellline_umap.pdf`。
+也可以用目录 `stages/cells` 代替上述两个细胞文件。使用原始 CSV 格式时，依次传入无表头的数值矩阵 `embedding.csv` 和包含 `label` 列的 `cluster.csv`。不含细胞 ID 的文件必须按计数矩阵的列顺序排列各行。
 
 **细胞系示例** · [下载 UMAP 图（PDF）](example/reference/cellline_umap.pdf)
 

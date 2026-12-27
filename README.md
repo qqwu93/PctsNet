@@ -162,10 +162,12 @@ Steps 9 and 10 both use the cell embeddings and predicted cluster assignments. T
 
 ```bash
 Rscript --vanilla pctsnet_preprocess/plot_umap.R \
-  results_train/count_matrix_filter2.RDS stages/cells stages/figures/cellline_umap.pdf
+  results_train/count_matrix_filter2.RDS \
+  stages/cells/cell_embeddings.csv stages/cells/cell_clusters.tsv \
+  stages/figures/cellline_umap.pdf
 ```
 
-The script saves the plot to `stages/figures/cellline_umap.pdf`.
+The two cell files can also be supplied as a single directory, `stages/cells`. For the original CSV format, pass a headerless numeric `embedding.csv` and a `cluster.csv` with a `label` column. Rows without cell IDs must follow the column order of the count matrix.
 
 **Cell-line example** · [Download the UMAP figure (PDF)](example/reference/cellline_umap.pdf)
 
