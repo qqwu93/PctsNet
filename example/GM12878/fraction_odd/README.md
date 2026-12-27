@@ -12,7 +12,7 @@ The current odds ratio script counts each supported predicted pair once, correct
 
 ## Fraction of PCHi-C contacts recovered by experimental score
 
-The supplied PDFs for the two highest score groups show identical curves. The group-specific counts and fractions are reported separately in `fraction_by_distance.tsv`.
+The group-specific counts and fractions are reported in `fraction_by_distance.tsv`.
 
 | [Score ≤ 7](fraction_PCHIC_5.pdf) | [7 < score ≤ 10](fraction_PCHIC_8.pdf) |
 |---|---|
