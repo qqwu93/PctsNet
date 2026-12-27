@@ -63,6 +63,8 @@ The main environment includes **R 4.4.2**. The GM12878 example uses data.table a
 | Matrix | 1.7-6 | Sparse count matrices |
 | data.table | 1.17.8 | Input, output and tabular operations |
 | SeuratObject | 5.4.0 | Assay objects and embeddings |
+| Seurat | 5.5.0 | UMAP visualization of predicted cell clusters |
+| uwot | 0.2.4 | UMAP implementation used by Seurat |
 | Signac | 1.16.0 | TF-IDF, feature selection and LSI |
 | GenomicRanges | 1.58.0 | Genomic overlap queries |
 | IRanges | 2.40.0 | Genomic intervals |

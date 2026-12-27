@@ -152,6 +152,21 @@ With `--device auto`, the program uses a CUDA GPU when available and the CPU oth
 
 The next stage uses the first two files to group cells by predicted cluster and compute peak features. The full `pctsnet-run` command already includes steps 7 and 8.
 
+### 9. Visualize cell clusters with UMAP
+
+[plot_umap.R](pctsnet_preprocess/plot_umap.R) aligns `cell_embeddings.csv` and `cell_clusters.tsv` from step 8 with the cell IDs in `count_matrix_filter2.RDS` from step 6. Seurat computes UMAP using dimensions 2–30 of the learned cell embeddings. Colors and numbers indicate the predicted Louvain clusters.
+
+```bash
+Rscript --vanilla pctsnet_preprocess/plot_umap.R \
+  results_train/count_matrix_filter2.RDS stages/cells stages/figures/cellline_umap.pdf
+```
+
+The script saves the plot to `stages/figures/cellline_umap.pdf`.
+
+**Cell-line example** · [Download the UMAP figure (PDF)](example/reference/cellline_umap.pdf)
+
+<img src="example/reference/cellline_umap.png" alt="UMAP of cells colored by predicted Louvain cluster, with clusters labeled 0 through 4" width="480">
+
 ## Install and verify
 
 PctsNet uses **Python 3.13.5** and **R 4.4.2**. [Node2Vec 0.5.0](environment-node2vec.yml) runs in a separate Python 3.12 environment. The setup below saves the path to that interpreter in the main Conda environment.

@@ -152,6 +152,21 @@ pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
 
 后续构建峰互作网络时，使用前两个文件按预测簇划分细胞并计算峰特征。使用 `pctsnet-run` 时无需单独执行第 7、8 步。
 
+### 9. 使用 UMAP 展示细胞聚类结果
+
+[plot_umap.R](pctsnet_preprocess/plot_umap.R) 根据第 6 步生成的 `count_matrix_filter2.RDS` 中的细胞 ID，对齐第 8 步输出的 `cell_embeddings.csv` 和 `cell_clusters.tsv`。Seurat 使用细胞嵌入的第 2–30 维计算 UMAP 坐标。图中的颜色和数字表示 Louvain 预测的细胞簇。
+
+```bash
+Rscript --vanilla pctsnet_preprocess/plot_umap.R \
+  results_train/count_matrix_filter2.RDS stages/cells stages/figures/cellline_umap.pdf
+```
+
+绘图结果保存为 `stages/figures/cellline_umap.pdf`。
+
+**细胞系示例** · [下载 UMAP 图（PDF）](example/reference/cellline_umap.pdf)
+
+<img src="example/reference/cellline_umap.png" alt="细胞系 UMAP 图，颜色和数字表示预测得到的 0 至 4 号细胞簇" width="480">
+
 ## 安装和验证
 
 主程序使用 **Python 3.13.5** 和 **R 4.4.2**。[Node2Vec 0.5.0](environment-node2vec.yml) 在独立的 Python 3.12 环境中运行。下面的命令会将子环境的解释器路径保存到主环境中。
