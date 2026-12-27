@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入和聚类标签](data/pbmc_10k) | 为同一组细胞簇绘制 UMAP 图和[标记基因表达点图](#pbmc-dotplot) |
+| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入和 Signac 聚类标签](data/pbmc_10k) | 查看 UMAP 图、[标记基因表达点图](#pbmc-dotplot)和[差异表达热图](#pbmc-heatmap) |
 
 三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
@@ -364,7 +364,7 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 
 我们提供了 **PBMC from a Healthy Donor-No Cell Sorting (10k)** 和 **tamoxifen-resistant breast cancer（他莫昔芬耐药乳腺癌）** 两个数据集的预计算结果。复现图 4 和图 5 时，可直接使用这些结果运行绘图脚本，无需重新进行数据预处理或模型训练。下面以 [PBMC 10K 的分析结果](data/pbmc_10k)为例，复现图 5 中的 UMAP 图和标记基因表达点图。
 
-## 示例三 · 图 5 中的 PBMC 10K UMAP 图和标记基因表达点图
+## 示例三 · 图 5 中的 PBMC 10K 分析
 
 ### 细胞聚类 UMAP 图
 
@@ -404,3 +404,22 @@ Rscript --vanilla example/pbmc_10k/dotplot.R \
 [图 5 的标记基因表达点图原件（PDF）](example/pbmc_10k/dotplot_markers_signac.pdf)
 
 <a href="example/pbmc_10k/dotplot_markers_signac.pdf"><img src="example/pbmc_10k/dotplot_markers_signac.png" alt="PBMC 10K 的 0 至 7 号细胞簇中 10 个标记基因的表达情况" width="760"></a>
+
+<a name="pbmc-heatmap"></a>
+
+### 第 0、3、5 簇的差异表达热图
+
+[查看 R 脚本](example/pbmc_10k/differential_expression.R) · [查看原始热图（PDF）](example/pbmc_10k/differential_expression.pdf)
+
+<a href="example/pbmc_10k/differential_expression.pdf"><img src="example/pbmc_10k/differential_expression.png" alt="PBMC 第 0、3、5 簇的 30 个标记基因表达热图" width="900"></a>
+
+每列代表一个细胞。`FindAllMarkers()` 将每个簇与另外两个簇进行比较。脚本按 Seurat 返回的顺序，从每个簇中选取前 10 个满足 `avg_log2FC > 1` 的正向标记基因绘制热图。
+
+**原热图的细胞分组与上方 UMAP 和点图所用的 Signac 分组不同。** 复现原图时，请将 `/path/to/clusters_by_cell.csv` 替换为包含 `cell_id` 和 `cluster` 两列的原始分组表路径。仓库中未包含该分组表。
+
+```bash
+Rscript --vanilla example/pbmc_10k/differential_expression.R \
+  data/pbmc_10k/rna_filter.RDS \
+  /path/to/clusters_by_cell.csv \
+  results_pbmc_10k/differential_expression.pdf
+```

@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings and cluster labels](data/pbmc_10k) | Plot the UMAP and [marker gene expression](#pbmc-dotplot) for the same clusters |
+| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings and Signac labels](data/pbmc_10k) | View the UMAP, [marker gene dot plot](#pbmc-dotplot) and [differential expression heatmap](#pbmc-heatmap) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
 
@@ -364,7 +364,7 @@ The [seven panels](example/GM12878/fraction_odd) show PctsNet enrichment and cov
 
 To reproduce Figures 4 and 5, start with the precomputed results provided for the **PBMC from a Healthy Donor-No Cell Sorting (10k)** and **tamoxifen-resistant breast cancer** datasets. You can run the plotting scripts directly without repeating preprocessing or model training. The example below uses the [PBMC 10K results](data/pbmc_10k) to recreate the UMAP and marker gene dot plot in Figure 5.
 
-## Example 3. PBMC 10K UMAP and marker gene dot plot for Figure 5
+## Example 3. PBMC 10K analyses for Figure 5
 
 ### UMAP of cell clusters
 
@@ -404,3 +404,22 @@ Dot size shows the percentage of cells in each cluster expressing the gene. Colo
 [Original Figure 5 dot plot (PDF)](example/pbmc_10k/dotplot_markers_signac.pdf)
 
 <a href="example/pbmc_10k/dotplot_markers_signac.pdf"><img src="example/pbmc_10k/dotplot_markers_signac.png" alt="Expression of ten marker genes across PBMC 10K clusters 0 through 7" width="760"></a>
+
+<a name="pbmc-heatmap"></a>
+
+### Differential expression across clusters 0, 3 and 5
+
+[View the R script](example/pbmc_10k/differential_expression.R) · [Open the original heatmap (PDF)](example/pbmc_10k/differential_expression.pdf)
+
+<a href="example/pbmc_10k/differential_expression.pdf"><img src="example/pbmc_10k/differential_expression.png" alt="Heatmap of 30 marker genes across PBMC clusters 0, 3 and 5" width="900"></a>
+
+Each column represents one cell. For each cluster, `FindAllMarkers()` compares its cells with the other two clusters. The heatmap shows the first ten positive markers per cluster with `avg_log2FC > 1`, in the order returned by Seurat.
+
+**The heatmap uses different cluster labels from the UMAP and dot plot.** To reproduce it, replace `/path/to/clusters_by_cell.csv` with the path to the original assignments in a CSV with `cell_id` and `cluster` columns. The repository includes only the Signac labels used above.
+
+```bash
+Rscript --vanilla example/pbmc_10k/differential_expression.R \
+  data/pbmc_10k/rna_filter.RDS \
+  /path/to/clusters_by_cell.csv \
+  results_pbmc_10k/differential_expression.pdf
+```
