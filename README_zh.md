@@ -69,22 +69,33 @@ fimo --oc fimo_scan --parse-genomic-coord homerMotifs.all.meme peak_seq.txt
 
 [FIMO](https://meme-suite.org/meme/doc/fimo.html) 将 motif 的命中位置写入 `fimo_scan/fimo.tsv`。后续程序将这些位置与 `peak.bed` 对照，得到峰与 motif 的对应关系。
 
-### 5. 用 Tomtom 匹配 JASPAR
+### 5. 用 Tomtom 匹配 JASPAR 并构建 TF 互作网络
+
+在 `work/` 目录中运行下列命令。
 
 ```bash
-JASPAR=/path/to/JASPAR2022_CORE_vertebrates_non-redundant_v2.meme
+JASPAR=../data/cell_line/JASPAR2022_CORE_vertebrates_non-redundant_v2.meme
 tomtom --oc tomtom_result homerMotifs.all.meme "$JASPAR"
+pctsnet-motif-tf --work-dir . --jaspar "$JASPAR"
 ```
 
-[Tomtom](https://meme-suite.org/meme/doc/tomtom.html) 将 HOMER motif 与 JASPAR 参考 motif 的匹配结果写入 `tomtom_result/tomtom.tsv`。最后一步用 `Query_ID` 关联 FIMO 的 `motif_id`，再用 `Target_ID` 从同一份 JASPAR 文件读取 TF 名称。一个 motif 可以对应多个 TF。
+[motif_TF_predict.R](pctsnet_preprocess/motif_TF_predict.R) 读取 [Tomtom](https://meme-suite.org/meme/doc/tomtom.html) 输出的 `tomtom_result/tomtom.tsv`，用 `Target_ID` 查找 JASPAR 中的 TF 名称，再按 `Query_ID` 分组，保存为 `motif_TF_predict.RDS`。每个查询 motif 可以对应多个 TF。
+
+```bash
+pctsnet-ppi --work-dir . --string-dir ../data/STRING_database
+```
+
+[stringdata_filter.R](pctsnet_preprocess/stringdata_filter.R) 读取这个 RDS 和 [STRING 人类 v12.0 数据](data/STRING_database)，保留 `experimental > 0` 且两端均为候选 TF 的互作，写入 `protein_protein.txt`。`protein_name1.RDS` 和 `protein_name2.RDS` 分别为原分析两列蛋白 ID 的历史名称映射。映射不完整，无法解析任一端名称的行会被跳过。无需联网查询。
+
+可对照 cell_line 示例的 [motif_TF_predict.RDS](data/cell_line/motif_TF_predict.RDS) 和 [protein_protein.txt](data/cell_line/protein_protein.txt)。使用自己的数据时请重新生成这两个文件。
 
 ### 6. 生成峰与 TF 的对应关系及 16 维峰嵌入
 
-准备两列表头为 `protein1` 和 `protein2` 的蛋白质互作网络。下列命令通过 `--work-dir .` 自动读取前面的文件，复用上一步的 `JASPAR` 变量。
+下列命令使用第 5 步生成的 `protein_protein.txt`，并复用同一份 JASPAR 数据库。
 
 ```bash
 pctsnet-embed --work-dir . --jaspar "$JASPAR" \
-  --ppi /path/to/protein_protein.txt --out ../results_train
+  --ppi protein_protein.txt --out ../results_train
 cd ..
 ```
 
@@ -206,7 +217,7 @@ PctsNet 先使用 [Signac 进行 LSI 降维](pctsnet_preprocess/signac_to_python
 <summary>分步运行或单独训练 TF 向量</summary>
 
 ```bash
-pctsnet-node2vec --ppi /path/to/protein_protein.txt --out tf_vectors.txt
+pctsnet-node2vec --ppi work/protein_protein.txt --out tf_vectors.txt
 pctsnet-lsi --data-dir results_train --out stages/lsi
 pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
 pctsnet-windows --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows

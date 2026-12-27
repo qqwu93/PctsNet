@@ -9,3 +9,6 @@ Dockerfile text eol=lf
 *.bed text eol=lf
 *.RDS binary
 *.gz binary
+*.xz binary
+*.xz.00[1-3] binary
+*.meme text eol=lf

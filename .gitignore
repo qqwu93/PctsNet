@@ -10,6 +10,9 @@ inputs/
 results_*/
 *.RDS
 !/data/cell_line/count_matrix.RDS
+!/data/cell_line/motif_TF_predict.RDS
+!/data/STRING_database/protein_name1.RDS
+!/data/STRING_database/protein_name2.RDS
 *.tar.gz
 node2vec_embeddings.txt
 /protein_protein.txt

@@ -69,22 +69,33 @@ fimo --oc fimo_scan --parse-genomic-coord homerMotifs.all.meme peak_seq.txt
 
 [FIMO](https://meme-suite.org/meme/doc/fimo.html) writes motif hits to `fimo_scan/fimo.tsv`. PctsNet matches the genomic positions of these hits to `peak.bed` to link peaks to motifs.
 
-### 5. Match discovered motifs to JASPAR with Tomtom
+### 5. Match motifs to JASPAR and build the TF interaction network
+
+Run these commands from `work/`.
 
 ```bash
-JASPAR=/path/to/JASPAR2022_CORE_vertebrates_non-redundant_v2.meme
+JASPAR=../data/cell_line/JASPAR2022_CORE_vertebrates_non-redundant_v2.meme
 tomtom --oc tomtom_result homerMotifs.all.meme "$JASPAR"
+pctsnet-motif-tf --work-dir . --jaspar "$JASPAR"
 ```
 
-[Tomtom](https://meme-suite.org/meme/doc/tomtom.html) writes motif matches to `tomtom_result/tomtom.tsv`. PctsNet joins `Query_ID` to FIMO's `motif_id` and looks up each `Target_ID` in the same JASPAR file to recover TF names. Each motif can map to multiple TFs.
+[motif_TF_predict.R](pctsnet_preprocess/motif_TF_predict.R) reads [Tomtom](https://meme-suite.org/meme/doc/tomtom.html) matches from `tomtom_result/tomtom.tsv`, looks up each `Target_ID` in JASPAR and groups TF names by `Query_ID`. It saves the named list as `motif_TF_predict.RDS`. A query motif can match multiple TFs.
+
+```bash
+pctsnet-ppi --work-dir . --string-dir ../data/STRING_database
+```
+
+[stringdata_filter.R](pctsnet_preprocess/stringdata_filter.R) reads this list and the [human STRING v12.0 data](data/STRING_database). It writes rows with `experimental > 0` and two candidate TFs to `protein_protein.txt`. The two original name lookups, `protein_name1.RDS` and `protein_name2.RDS`, apply to their respective columns. Their coverage is incomplete. Rows with either endpoint unresolved are excluded. No live API requests are needed.
+
+The cell-line [motif_TF_predict.RDS](data/cell_line/motif_TF_predict.RDS) and [protein_protein.txt](data/cell_line/protein_protein.txt) are reference outputs. Regenerate both files for your own data.
 
 ### 6. Link peaks to TFs and build 16-dimensional peak embeddings
 
-Supply a protein interaction table with columns `protein1` and `protein2`. The command reads the previous outputs from `--work-dir .` and reuses the `JASPAR` variable from step 5.
+Use the `protein_protein.txt` produced in step 5 and the same JASPAR database.
 
 ```bash
 pctsnet-embed --work-dir . --jaspar "$JASPAR" \
-  --ppi /path/to/protein_protein.txt --out ../results_train
+  --ppi protein_protein.txt --out ../results_train
 cd ..
 ```
 
@@ -206,7 +217,7 @@ PctsNet performs [Signac LSI](pctsnet_preprocess/signac_to_python.R) and [cell c
 <summary>Run individual stages or train TF vectors separately</summary>
 
 ```bash
-pctsnet-node2vec --ppi /path/to/protein_protein.txt --out tf_vectors.txt
+pctsnet-node2vec --ppi work/protein_protein.txt --out tf_vectors.txt
 pctsnet-lsi --data-dir results_train --out stages/lsi
 pctsnet-cells --data-dir stages/lsi --out stages/cells --device auto --seed 4500
 pctsnet-windows --counts results_train/count_matrix_filter2.RDS --cells-dir stages/cells --peak-embedding results_train/peak_embedding.csv --out stages/windows
