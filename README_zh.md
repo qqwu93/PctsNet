@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入和聚类标签](data/pbmc_10k) | 使用已有聚类标签绘制 UMAP 图 |
+| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入和聚类标签](data/pbmc_10k) | 为同一组细胞簇绘制 UMAP 图和[标记基因表达点图](#pbmc-dotplot) |
 
 三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
@@ -362,9 +362,11 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 
 ## 复现图 4 和图 5
 
-我们提供了 **PBMC from a Healthy Donor-No Cell Sorting (10k)** 和 **tamoxifen-resistant breast cancer（他莫昔芬耐药乳腺癌）** 两个数据集的预计算结果。复现图 4 和图 5 时，可直接使用这些结果运行绘图脚本，无需重新进行数据预处理或模型训练。下面以 [PBMC 10K 的分析结果](data/pbmc_10k)为例，复现图 5 中的 UMAP 图。
+我们提供了 **PBMC from a Healthy Donor-No Cell Sorting (10k)** 和 **tamoxifen-resistant breast cancer（他莫昔芬耐药乳腺癌）** 两个数据集的预计算结果。复现图 4 和图 5 时，可直接使用这些结果运行绘图脚本，无需重新进行数据预处理或模型训练。下面以 [PBMC 10K 的分析结果](data/pbmc_10k)为例，复现图 5 中的 UMAP 图和标记基因表达点图。
 
-## 示例三 · 图 5 中的 PBMC 10K UMAP 图
+## 示例三 · 图 5 中的 PBMC 10K UMAP 图和标记基因表达点图
+
+### 细胞聚类 UMAP 图
 
 在 `pctsnet` 环境中，从仓库根目录运行 [umap.R](example/pbmc_10k/umap.R)。Seurat 使用细胞嵌入的全部 64 个维度计算 UMAP，随机种子设为 `123`。颜色和数字表示 `clusters.csv` 中已有的细胞簇标签。
 
@@ -381,3 +383,24 @@ Rscript --vanilla example/pbmc_10k/umap.R \
 [图 5 的 UMAP 原图（PDF）](example/pbmc_10k/pbmc_10k_signac_umap_01.pdf) · 在其他环境重新计算 UMAP 时，细胞坐标可能有所变化，聚类标签始终取自输入文件。
 
 <a href="example/pbmc_10k/pbmc_10k_signac_umap_01.pdf"><img src="example/pbmc_10k/pbmc_10k_signac_umap_01.png" alt="PBMC 10K 的 UMAP 图，显示 0 至 7 号细胞簇" width="480"></a>
+
+<a name="pbmc-dotplot"></a>
+
+### 各细胞簇的标记基因表达点图（DotPlot）
+
+运行 [dotplot.R](example/pbmc_10k/dotplot.R)，复用绘制 UMAP 时的 RNA 计数矩阵和聚类标签。脚本按矩阵的列顺序读取标签，使用归一化后的 RNA 表达量绘图。
+
+```bash
+Rscript --vanilla example/pbmc_10k/dotplot.R \
+  data/pbmc_10k/rna_filter.RDS \
+  data/pbmc_10k/clusters.csv \
+  results_pbmc_10k/dotplot_markers_signac.pdf --figure5
+```
+
+`--figure5` 选择原图中展示的 10 个标记基因，其中 `FCGR3A` 显示为 `CD16`。省略该参数时，脚本会将 `ZNF683` 和 `FCER1A` 也纳入计算。
+
+点的大小表示簇内表达该基因的细胞比例，颜色表示平均归一化表达量取对数后的值。脚本仅显示 `log1p(平均归一化表达量) ≥ 0.42` 的点，因此空白处也可能表示表达量低于显示阈值。
+
+[图 5 的标记基因表达点图原件（PDF）](example/pbmc_10k/dotplot_markers_signac.pdf)
+
+<a href="example/pbmc_10k/dotplot_markers_signac.pdf"><img src="example/pbmc_10k/dotplot_markers_signac.png" alt="PBMC 10K 的 0 至 7 号细胞簇中 10 个标记基因的表达情况" width="760"></a>

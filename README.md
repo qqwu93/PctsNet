@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings and cluster labels](data/pbmc_10k) | Plot the UMAP panel using the supplied labels |
+| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings and cluster labels](data/pbmc_10k) | Plot the UMAP and [marker gene expression](#pbmc-dotplot) for the same clusters |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
 
@@ -362,9 +362,11 @@ The [seven panels](example/GM12878/fraction_odd) show PctsNet enrichment and cov
 
 ## Reproducing Figures 4 and 5
 
-To reproduce Figures 4 and 5, start with the precomputed results provided for the **PBMC from a Healthy Donor-No Cell Sorting (10k)** and **tamoxifen-resistant breast cancer** datasets. You can run the plotting scripts directly without repeating preprocessing or model training. The example below uses the [PBMC 10K results](data/pbmc_10k) to recreate the UMAP panel in Figure 5.
+To reproduce Figures 4 and 5, start with the precomputed results provided for the **PBMC from a Healthy Donor-No Cell Sorting (10k)** and **tamoxifen-resistant breast cancer** datasets. You can run the plotting scripts directly without repeating preprocessing or model training. The example below uses the [PBMC 10K results](data/pbmc_10k) to recreate the UMAP and marker gene dot plot in Figure 5.
 
-## Example 3. PBMC 10K UMAP for Figure 5
+## Example 3. PBMC 10K UMAP and marker gene dot plot for Figure 5
+
+### UMAP of cell clusters
 
 Run [umap.R](example/pbmc_10k/umap.R) from the repository root in the `pctsnet` environment. Seurat computes UMAP from all 64 dimensions of the supplied cell embeddings with `seed.use = 123`. Colors and numbers show the cluster labels in `clusters.csv`.
 
@@ -381,3 +383,24 @@ The [two CSV files](data/pbmc_10k) contain no cell IDs. Keep their rows in the s
 [Original Figure 5 UMAP panel (PDF)](example/pbmc_10k/pbmc_10k_signac_umap_01.pdf) · Recomputing UMAP in another environment may change cell positions. Cluster labels come directly from the input file.
 
 <a href="example/pbmc_10k/pbmc_10k_signac_umap_01.pdf"><img src="example/pbmc_10k/pbmc_10k_signac_umap_01.png" alt="PBMC 10K UMAP with clusters 0 through 7" width="480"></a>
+
+<a name="pbmc-dotplot"></a>
+
+### Marker gene expression across clusters
+
+Run [dotplot.R](example/pbmc_10k/dotplot.R) with the same RNA count matrix and cluster labels used for the UMAP. The script reads the labels in matrix column order and uses normalized RNA expression.
+
+```bash
+Rscript --vanilla example/pbmc_10k/dotplot.R \
+  data/pbmc_10k/rna_filter.RDS \
+  data/pbmc_10k/clusters.csv \
+  results_pbmc_10k/dotplot_markers_signac.pdf --figure5
+```
+
+`--figure5` selects the ten markers shown in the original panel, with `FCGR3A` labeled as `CD16`. Omit the flag to include `ZNF683` and `FCER1A` in the marker list.
+
+Dot size shows the percentage of cells in each cluster expressing the gene. Color shows the log-transformed mean normalized expression. The plot omits dots with `log1p(mean normalized expression) < 0.42`, so a blank position can indicate low expression.
+
+[Original Figure 5 dot plot (PDF)](example/pbmc_10k/dotplot_markers_signac.pdf)
+
+<a href="example/pbmc_10k/dotplot_markers_signac.pdf"><img src="example/pbmc_10k/dotplot_markers_signac.png" alt="Expression of ten marker genes across PBMC 10K clusters 0 through 7" width="760"></a>
