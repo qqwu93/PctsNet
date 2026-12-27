@@ -12,8 +12,9 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
+| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入和聚类标签](data/pbmc_10k) | 使用已有聚类标签绘制 UMAP 图 |
 
-两个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
+三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
 <a name="preprocessing"></a>
 
@@ -356,3 +357,23 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 | 10 < 得分 ≤ 20 | 得分 > 20 |
 |---|---|
 | [![PCHi-C 覆盖率 · 10 < 得分 ≤ 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_11.png)](example/GM12878/fraction_odd/fraction_PCHIC_11.pdf) | [![PCHi-C 覆盖率 · 得分 > 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_20.png)](example/GM12878/fraction_odd/fraction_PCHIC_20.pdf) |
+
+<a name="pbmc-10k"></a>
+
+## 示例三 · 图 5 中的 PBMC 10K UMAP 图
+
+在 `pctsnet` 环境中，从仓库根目录运行 [umap.R](example/pbmc_10k/umap.R)。Seurat 使用细胞嵌入的全部 64 个维度计算 UMAP，随机种子设为 `123`。颜色和数字表示 `clusters.csv` 中已有的细胞簇标签。
+
+```bash
+Rscript --vanilla example/pbmc_10k/umap.R \
+  data/pbmc_10k/rna_filter.RDS \
+  data/pbmc_10k/embedding.csv \
+  data/pbmc_10k/clusters.csv \
+  results_pbmc_10k/pbmc_10k_signac_umap_01.pdf
+```
+
+[两份 CSV 文件](data/pbmc_10k)均不含细胞 ID，行顺序须与 `rna_filter.RDS` 的列顺序一致。`embedding.csv` 无表头，`clusters.csv` 只有一列，列名为 `x`。
+
+[图 5 的 UMAP 原图（PDF）](example/pbmc_10k/pbmc_10k_signac_umap_01.pdf) · 在其他环境重新计算 UMAP 时，细胞坐标可能有所变化，聚类标签始终取自输入文件。
+
+<a href="example/pbmc_10k/pbmc_10k_signac_umap_01.pdf"><img src="example/pbmc_10k/pbmc_10k_signac_umap_01.png" alt="PBMC 10K 的 UMAP 图，显示 0 至 7 号细胞簇" width="480"></a>
