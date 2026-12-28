@@ -377,7 +377,7 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 Rscript --vanilla example/cancer/umap.R \
   data/cancer/atac_filter.RDS \
   data/cancer/embedding.csv \
-  data/cancer/cluster_k50_res1.csv \
+  data/cancer/cluster.csv \
   results_cancer/TT_pre_label.pdf
 ```
 
