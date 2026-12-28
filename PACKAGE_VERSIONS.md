@@ -11,7 +11,7 @@ The [main environment](environment.yml) runs PctsNet. The [Node2Vec environment]
 | Package | Main · `pctsnet` | TF embeddings · `pctsnet-node2vec` |
 |---|---|---|
 | Python | **3.13.5** | **3.12.13** |
-| pctsnet-preprocess | 0.2.1 | — |
+| pctsnet-preprocess | 0.2.2 | — |
 | node2vec | — | **0.5.0** |
 | numpy | 2.2.6 | 1.26.4 |
 | scipy | 1.15.3 | 1.13.1 |

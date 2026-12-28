@@ -251,8 +251,8 @@ bash example/run_pipeline_demo.sh demo
 CPU 镜像包含主环境、Node2Vec 和 FIMO。在仓库根目录执行以下命令即可构建镜像并运行示例。
 
 ```bash
-docker build -t pctsnet:0.2.1 .
-docker run --rm pctsnet:0.2.1
+docker build -t pctsnet:0.2.2 .
+docker run --rm pctsnet:0.2.2
 ```
 
 <a name="cell-line"></a>

@@ -251,8 +251,8 @@ The [demo](example/run_pipeline_demo.sh) uses synthetic inputs and saved motif h
 The CPU image includes the main environment, Node2Vec and FIMO. Run these commands from the repository root to build the image and run the demo.
 
 ```bash
-docker build -t pctsnet:0.2.1 .
-docker run --rm pctsnet:0.2.1
+docker build -t pctsnet:0.2.2 .
+docker run --rm pctsnet:0.2.2
 ```
 
 <a name="cell-line"></a>
