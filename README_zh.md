@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)、[SCENIC 分析](#pbmc-scenic)和[调控子特异性图](#pbmc-rss) |
+| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)、[SCENIC 分析](#pbmc-scenic)、[调控子特异性图](#pbmc-rss)和 [CellOracle 模拟敲除](#pbmc-celloracle) |
 
 三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
@@ -567,3 +567,30 @@ Rscript --vanilla example/pbmc_10k/SCENIC/analysis.R \
 脚本生成 `results_pbmc_10k/SCENIC/rssPlot_regulon.pdf`。[原图（PDF）](example/pbmc_10k/SCENIC/rssPlot_regulon.pdf)中，点越大、颜色越暖，表示该调控子在对应簇中的特异性越高。
 
 <a href="example/pbmc_10k/SCENIC/rssPlot_regulon.pdf"><img src="example/pbmc_10k/SCENIC/rssPlot_regulon.png" alt="PBMC 第 3、5、0 簇的调控子特异性得分" width="580"></a>
+
+<a name="pbmc-celloracle"></a>
+
+### 使用 CellOracle 模拟敲除 LEF1 和 RORA
+
+[pbmc_LEF1_RORA.ipynb](example/pbmc_10k/celloracle/pbmc_LEF1_RORA.ipynb) 分别为第 0、3、5 簇构建基因调控网络，单独模拟敲除 LEF1 和 RORA，并在同一组 ForceAtlas2 坐标上用箭头展示预测的细胞状态变化。
+
+这一步使用[筛选细胞条形码](#pbmc-scenic)时生成的四个文件和轨迹分析中的坐标文件。请保持细胞顺序不变。四个文件生成后即可运行此示例，无需等待 SCENIC 分析完成。
+
+| 输入目录 | 文件 |
+|---|---|
+| `results_pbmc_10k/SCENIC/` | `sub_rna.mtx`、`sub_genes.tsv`、`sub_barcodes.tsv`、`sub_cluster.csv` |
+| `data/pbmc_10k/` | [fa_coordinates.csv](data/pbmc_10k/fa_coordinates.csv) |
+
+在安装了 CellOracle 和 Scanpy 的 Jupyter 环境中，从仓库根目录打开 notebook，依次运行全部单元格。原分析使用 Python 3.9.22 和 CellOracle 0.20.0。首次运行时，CellOracle 可能需要联网下载人类启动子调控网络。
+
+```bash
+jupyter lab example/pbmc_10k/celloracle/pbmc_LEF1_RORA.ipynb
+```
+
+两张 PDF 保存到 `results_pbmc_10k/celloracle/`。点击下方预览可查看原始 PDF。
+
+| [模拟敲除 LEF1](example/pbmc_10k/celloracle/quiver_LEF1_KO.pdf) | [模拟敲除 RORA](example/pbmc_10k/celloracle/quiver_RORA_KO.pdf) |
+|:---:|:---:|
+| [![模拟敲除 LEF1 后预测的细胞状态变化](example/pbmc_10k/celloracle/quiver_LEF1_KO.png)](example/pbmc_10k/celloracle/quiver_LEF1_KO.pdf) | [![模拟敲除 RORA 后预测的细胞状态变化](example/pbmc_10k/celloracle/quiver_RORA_KO.png)](example/pbmc_10k/celloracle/quiver_RORA_KO.pdf) |
+
+两张原始 PDF 的图例与箭头配色不一致。箭头中，珊瑚红、绿色和蓝色分别代表第 0、3、5 簇。仓库中的 notebook 已将图例配色调整为与箭头一致。

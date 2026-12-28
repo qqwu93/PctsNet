@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches), [SCENIC](#pbmc-scenic) and [regulon specificity](#pbmc-rss) |
+| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches), [SCENIC](#pbmc-scenic), [regulon specificity](#pbmc-rss) and [CellOracle knockouts](#pbmc-celloracle) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
 
@@ -567,3 +567,30 @@ Rscript --vanilla example/pbmc_10k/SCENIC/analysis.R \
 The script writes `results_pbmc_10k/SCENIC/rssPlot_regulon.pdf`. In the [reference figure (PDF)](example/pbmc_10k/SCENIC/rssPlot_regulon.pdf), larger dots and warmer colors indicate greater specificity for the indicated cluster.
 
 <a href="example/pbmc_10k/SCENIC/rssPlot_regulon.pdf"><img src="example/pbmc_10k/SCENIC/rssPlot_regulon.png" alt="Regulon specificity scores for PBMC clusters 3, 5 and 0" width="580"></a>
+
+<a name="pbmc-celloracle"></a>
+
+### CellOracle simulations of LEF1 and RORA knockouts
+
+[pbmc_LEF1_RORA.ipynb](example/pbmc_10k/celloracle/pbmc_LEF1_RORA.ipynb) fits a regulatory network for each of clusters 0, 3 and 5. It simulates the knockout of each gene separately and plots the predicted cell state shifts on the same ForceAtlas2 layout.
+
+The notebook uses the four files from the [barcode filtering step](#pbmc-scenic) and the coordinates from the trajectory analysis. Keep the cell order unchanged. You can run this example as soon as the four files are available.
+
+| Input directory | Files |
+|---|---|
+| `results_pbmc_10k/SCENIC/` | `sub_rna.mtx`, `sub_genes.tsv`, `sub_barcodes.tsv`, `sub_cluster.csv` |
+| `data/pbmc_10k/` | [fa_coordinates.csv](data/pbmc_10k/fa_coordinates.csv) |
+
+From the repository root, open the notebook in a Jupyter environment with CellOracle and Scanpy and run all cells in order. The reference run used Python 3.9.22 and CellOracle 0.20.0. CellOracle may download its human promoter network on first use.
+
+```bash
+jupyter lab example/pbmc_10k/celloracle/pbmc_LEF1_RORA.ipynb
+```
+
+The notebook writes both PDFs to `results_pbmc_10k/celloracle/`. Click either preview to open the original PDF.
+
+| [LEF1 knockout](example/pbmc_10k/celloracle/quiver_LEF1_KO.pdf) | [RORA knockout](example/pbmc_10k/celloracle/quiver_RORA_KO.pdf) |
+|:---:|:---:|
+| [![Predicted cell state shifts after LEF1 knockout](example/pbmc_10k/celloracle/quiver_LEF1_KO.png)](example/pbmc_10k/celloracle/quiver_LEF1_KO.pdf) | [![Predicted cell state shifts after RORA knockout](example/pbmc_10k/celloracle/quiver_RORA_KO.png)](example/pbmc_10k/celloracle/quiver_RORA_KO.pdf) |
+
+In the original PDFs, the legend markers use a different palette from the arrows. The arrows are coral for cluster 0, green for cluster 3 and blue for cluster 5. The notebook uses the arrow colors for the legend as well.
