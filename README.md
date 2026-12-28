@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings, cluster labels and motif annotations](data/cancer) | UMAP, [sample composition](#cancer-composition), [differential accessibility in cluster 5](#cancer-differential-peaks) and [TFs associated with differential peaks](#cancer-peak-tf) |
+| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings, cluster labels and motif annotations](data/cancer) | UMAP, [sample composition](#cancer-composition), [differential accessibility in cluster 5](#cancer-differential-peaks), [TFs associated with differential peaks](#cancer-peak-tf), [word cloud and survival analysis](#cancer-recurrent-genes) |
 | [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches), [SCENIC](#pbmc-scenic), [regulon specificity](#pbmc-rss) and [CellOracle knockouts](#pbmc-celloracle) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
@@ -495,6 +495,34 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 ```
 
 </details>
+
+<a name="cancer-recurrent-genes"></a>
+
+### Genes associated with interacting peaks in recurrent tumors
+
+[recurrent_genes.R](example/cancer/recurrent_genes.R) reads [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) from the preceding step. It combines both ends of each interaction, removes duplicate peaks and annotates them with ChIPseeker using hg38 and a promoter window of ±3 kb around the transcription start site. It uses the same Bioconductor packages as the [differential peak analysis](#cancer-differential-peaks).
+
+Run from the repository root with the supplied interaction table.
+
+```bash
+Rscript --vanilla example/cancer/recurrent_genes.R \
+  data/cancer/recurrent_diff_peaks_interaction.RDS \
+  results_cancer/recurrent_genes.csv
+```
+
+If you regenerated the interaction table, use `results_cancer/recurrent_diff_peaks_interaction.RDS` as the input. The output file, `recurrent_genes.csv`, contains one unique gene symbol per row in the `SYMBOL` column.
+
+#### Word cloud representation of genes associated with interacting peaks
+
+Open the **Word Cloud Analysis** web tool and import `recurrent_genes.csv` or paste the `SYMBOL` column without its header. Use the gene symbols as words, generate the word cloud and export the image. Each symbol occurs once in this list. Reproducing the original word sizes requires the original gene weights.
+
+#### Overall survival analysis with GEPIA2
+
+1. Open [GEPIA2 Survival Analysis](http://gepia2.cancer-pku.cn/#survival) and select **Survival Plots**.
+2. Copy the gene symbols from `recurrent_genes.csv`, excluding the header, and enter them as a gene signature. Check which symbols GEPIA2 recognizes.
+3. Select **Overall Survival**, choose the breast cancer cohort or subtype and set the high and low expression group cutoffs. Generate and download the Kaplan–Meier plot.
+
+The CSV provides the gene symbols. Reproducing the original survival curve also requires the same [GEPIA2 gene signature](https://doi.org/10.1093/nar/gkz430), patient cohort and group cutoffs.
 
 <a name="pbmc-10k"></a>
 <a name="example-3-pbmc-10k-analyses-for-figure-5"></a>

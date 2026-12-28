@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入、聚类标签和 motif 注释](data/cancer) | UMAP 图、[各簇的样本组成](#cancer-composition)、[第 5 簇的差异可及性分析](#cancer-differential-peaks)和[差异峰关联的转录因子](#cancer-peak-tf) |
+| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入、聚类标签和 motif 注释](data/cancer) | UMAP 图、[各簇的样本组成](#cancer-composition)、[第 5 簇的差异可及性分析](#cancer-differential-peaks)、[差异峰关联的转录因子](#cancer-peak-tf)、[词云与生存分析](#cancer-recurrent-genes) |
 | [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)、[SCENIC 分析](#pbmc-scenic)、[调控子特异性图](#pbmc-rss)和 [CellOracle 模拟敲除](#pbmc-celloracle) |
 
 各示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
@@ -495,6 +495,34 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 ```
 
 </details>
+
+<a name="cancer-recurrent-genes"></a>
+
+### 复发组互作峰关联的基因
+
+[recurrent_genes.R](example/cancer/recurrent_genes.R) 读取上一步得到的 [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS)，合并互作两端的峰并去重，再用 ChIPseeker 基于 hg38 进行基因注释。启动子区域定义为转录起始位点上下游各 3 kb。本步骤使用的 Bioconductor 包与[差异峰分析](#cancer-differential-peaks)相同。
+
+在仓库根目录运行以下命令，读取已提供的互作表。
+
+```bash
+Rscript --vanilla example/cancer/recurrent_genes.R \
+  data/cancer/recurrent_diff_peaks_interaction.RDS \
+  results_cancer/recurrent_genes.csv
+```
+
+如果已重新生成互作表，可将输入路径替换为 `results_cancer/recurrent_diff_peaks_interaction.RDS`。输出文件 `recurrent_genes.csv` 仅包含一列 `SYMBOL`，每行一个基因符号，已去重。
+
+#### 复发组互作峰关联基因的词云图
+
+打开 **Word Cloud Analysis** 网页，导入 `recurrent_genes.csv`，或复制 `SYMBOL` 列并去掉表头后粘贴。将基因符号作为词条，生成并导出词云图。该列表中每个基因符号仅出现一次。若要复现原图中的字号差异，还需提供原始基因权重。
+
+#### 使用 GEPIA2 进行总体生存分析
+
+1. 打开 [GEPIA2 生存分析页面](http://gepia2.cancer-pku.cn/#survival)，选择 **Survival Plots**。
+2. 复制 `recurrent_genes.csv` 中的基因符号，去掉表头后作为一组基因签名输入，并核对 GEPIA2 识别到的基因。
+3. 选择 **Overall Survival**，指定乳腺癌队列或亚型，设置高、低表达组的划分阈值，生成并下载 Kaplan–Meier 生存曲线。
+
+CSV 文件提供基因符号。要复现原生存曲线，还需使用与原分析一致的 [GEPIA2 基因签名](https://doi.org/10.1093/nar/gkz430)、患者队列和分组阈值。
 
 <a name="pbmc-10k"></a>
 
