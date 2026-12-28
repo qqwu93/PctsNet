@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入和聚类标签](data/cancer) | UMAP 图、[各簇的样本组成](#cancer-composition)和[第 5 簇的差异可及性分析](#cancer-differential-peaks) |
+| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入、聚类标签和 motif 注释](data/cancer) | UMAP 图、[各簇的样本组成](#cancer-composition)、[第 5 簇的差异可及性分析](#cancer-differential-peaks)和[差异峰关联的转录因子](#cancer-peak-tf) |
 | [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)、[SCENIC 分析](#pbmc-scenic)、[调控子特异性图](#pbmc-rss)和 [CellOracle 模拟敲除](#pbmc-celloracle) |
 
 各示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
@@ -445,6 +445,31 @@ Rscript --vanilla example/cancer/differ_peaks.R \
 | [基因组功能区域分布](example/cancer/ChIPseeker_Annotation_Results1.pdf) | [峰与转录起始位点的距离分布](example/cancer/ChIPseeker_Annotation_Results2.pdf) |
 |:---:|:---:|
 | [![两组富集峰的基因组功能注释](example/cancer/ChIPseeker_Annotation_Results1.png)](example/cancer/ChIPseeker_Annotation_Results1.pdf) | [![两组富集峰在 TSS 上下游的距离分布](example/cancer/ChIPseeker_Annotation_Results2.png)](example/cancer/ChIPseeker_Annotation_Results2.pdf) |
+
+<a name="cancer-peak-tf"></a>
+
+### 第 5 簇差异峰关联的转录因子（图 4g）
+
+[primary_recurrent_peak_TF.R](example/cancer/primary_recurrent_peak_TF.R) 使用上一步得到的原发组和复发组差异峰，以及对乳腺癌数据执行前述[预处理流程](#preprocessing)时得到的两份文件。[peak_motif_have.RDS](data/cancer/peak_motif_have.RDS) 记录 FIMO 在各个峰中检出的 motif。[motif_TF_predict.RDS](data/cancer/motif_TF_predict.RDS) 根据 Tomtom 与 JASPAR 的比对结果，记录每个 motif 对应的候选转录因子（TF）。
+
+在仓库根目录运行以下命令，直接读取已提供的两组差异峰。
+
+```bash
+Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
+  data/cancer/cluster5_primary_peaks.RDS \
+  data/cancer/cluster5_recurrent_peaks.RDS \
+  data/cancer/motif_TF_predict.RDS \
+  data/cancer/peak_motif_have.RDS \
+  results_cancer
+```
+
+脚本将图 4g 使用的原发组和复发组差异峰各自对应的前 20 个 TF 名单保存至 `results_cancer/`。我们根据这两份名单，在 Cytoscape 中手动绘制了图 4g 的两张网络图。将 TSV 文件作为网络导入 Cytoscape 时，选择 `Source` 和 `Target` 作为起点和终点列。
+
+| 原发组富集峰 · `primary_top20_TF.tsv` | 复发组富集峰 · `recurrent_top20_TF.tsv` |
+|:---:|:---:|
+| ![原发组差异峰关联的 TF](example/cancer/different_peaks_TF_primary.png) | ![复发组差异峰关联的 TF](example/cancer/different_peaks_TF_recurrent.png) |
+
+两组对应的**峰间互作表**分别为 [primary_diff_peaks_interaction.RDS](data/cancer/primary_diff_peaks_interaction.RDS) 和 [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS)。这两张表从各组的预测网络中筛选得到，保留 `Interaction > 0.2` 且至少一端属于该组已匹配到 motif 的差异峰的互作。
 
 <a name="pbmc-10k"></a>
 

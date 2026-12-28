@@ -13,6 +13,10 @@ results_*/
 !/data/cell_line/motif_TF_predict.RDS
 !/data/cancer/cluster5_primary_peaks.RDS
 !/data/cancer/cluster5_recurrent_peaks.RDS
+!/data/cancer/motif_TF_predict.RDS
+!/data/cancer/peak_motif_have.RDS
+!/data/cancer/primary_diff_peaks_interaction.RDS
+!/data/cancer/recurrent_diff_peaks_interaction.RDS
 !/data/pbmc_10k/rna_filter.RDS
 !/data/pbmc_10k/markers.RDS
 !/data/pbmc_10k/cluster.RDS

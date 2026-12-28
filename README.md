@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings and cluster labels](data/cancer) | UMAP, [sample composition](#cancer-composition) and [differential accessibility in cluster 5](#cancer-differential-peaks) |
+| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings, cluster labels and motif annotations](data/cancer) | UMAP, [sample composition](#cancer-composition), [differential accessibility in cluster 5](#cancer-differential-peaks) and [TFs associated with differential peaks](#cancer-peak-tf) |
 | [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches), [SCENIC](#pbmc-scenic), [regulon specificity](#pbmc-rss) and [CellOracle knockouts](#pbmc-celloracle) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
@@ -445,6 +445,31 @@ The script writes three PDFs and two RDS tables to `results_cancer/`. Each table
 | [Genomic feature distribution](example/cancer/ChIPseeker_Annotation_Results1.pdf) | [Distance to the TSS](example/cancer/ChIPseeker_Annotation_Results2.pdf) |
 |:---:|:---:|
 | [![Genomic annotations of primary- and recurrent-enriched peaks](example/cancer/ChIPseeker_Annotation_Results1.png)](example/cancer/ChIPseeker_Annotation_Results1.pdf) | [![Peak distances upstream and downstream of the TSS](example/cancer/ChIPseeker_Annotation_Results2.png)](example/cancer/ChIPseeker_Annotation_Results2.pdf) |
+
+<a name="cancer-peak-tf"></a>
+
+### TFs associated with differential peaks in cluster 5 (Figure 4g)
+
+[primary_recurrent_peak_TF.R](example/cancer/primary_recurrent_peak_TF.R) uses the two differential peak sets from the preceding step and two files from the earlier [preprocessing workflow](#preprocessing) for the breast cancer dataset. [peak_motif_have.RDS](data/cancer/peak_motif_have.RDS) lists the motifs detected in each peak by FIMO. [motif_TF_predict.RDS](data/cancer/motif_TF_predict.RDS) maps motifs to candidate transcription factors (TFs) using Tomtom matches to JASPAR.
+
+Run from the repository root using the supplied peak tables.
+
+```bash
+Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
+  data/cancer/cluster5_primary_peaks.RDS \
+  data/cancer/cluster5_recurrent_peaks.RDS \
+  data/cancer/motif_TF_predict.RDS \
+  data/cancer/peak_motif_have.RDS \
+  results_cancer
+```
+
+The script exports the two top 20 TF lists used in Figure 4g to `results_cancer/`. We drew the two networks manually in Cytoscape using the corresponding lists. To import either TSV as a network, select `Source` and `Target` as the two node columns.
+
+| Primary-enriched peaks · `primary_top20_TF.tsv` | Recurrent-enriched peaks · `recurrent_top20_TF.tsv` |
+|:---:|:---:|
+| ![TFs associated with primary-enriched peaks](example/cancer/different_peaks_TF_primary.png) | ![TFs associated with recurrent-enriched peaks](example/cancer/different_peaks_TF_recurrent.png) |
+
+The corresponding **peak–peak interaction tables** are [primary_diff_peaks_interaction.RDS](data/cancer/primary_diff_peaks_interaction.RDS) and [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS). These tables were filtered from the respective prediction networks, keeping pairs with `Interaction > 0.2` and at least one endpoint in the group's motif-matched differential peaks.
 
 <a name="pbmc-10k"></a>
 <a name="example-3-pbmc-10k-analyses-for-figure-5"></a>
