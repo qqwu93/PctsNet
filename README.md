@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings and cluster labels](data/cancer) | Plot the clusters with UMAP and compare [sample composition within clusters](#cancer-composition) |
+| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings and cluster labels](data/cancer) | UMAP, [sample composition](#cancer-composition) and [differential accessibility in cluster 5](#cancer-differential-peaks) |
 | [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches), [SCENIC](#pbmc-scenic), [regulon specificity](#pbmc-rss) and [CellOracle knockouts](#pbmc-celloracle) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
@@ -403,6 +403,48 @@ Rscript --vanilla example/cancer/cluster_composition_bar.R \
 Each bar represents one cluster and sums to 100%. The colored segments show the fraction of cells from PT1, PT2, PT3, RT1, RT2 and RT3 within that cluster. [View the regenerated plot (PDF)](example/cancer/cluster_composition_bar.pdf).
 
 <a href="example/cancer/cluster_composition_bar.pdf"><img src="example/cancer/cluster_composition_bar.png" alt="Percentage of cells from each of six samples within clusters 0 through 15" width="720"></a>
+
+<a name="cancer-differential-peaks"></a>
+
+### Differential chromatin accessibility in cluster 5
+
+[differ_peaks.R](example/cancer/differ_peaks.R) selects cluster 5 and sums ATAC counts for each peak within each sample. It uses edgeR to compare three recurrent tumor samples (RT1–RT3) with three primary tumor samples (PT1–PT3). ChIPseeker annotates the two sets of enriched peaks separately using hg38 and a promoter window of 3 kb on either side of the transcription start site (TSS).
+
+<details>
+<summary>Install the additional Bioconductor packages for this step</summary>
+
+```r
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+BiocManager::install(c("edgeR", "statmod", "ChIPseeker",
+                       "TxDb.Hsapiens.UCSC.hg38.knownGene", "org.Hs.eg.db"),
+                     ask = FALSE, update = FALSE)
+```
+
+</details>
+
+Run from the repository root. Use the same matrix and cluster labels as in the sample composition plot.
+
+```bash
+Rscript --vanilla example/cancer/differ_peaks.R \
+  data/cancer/atac_filter.RDS \
+  data/cancer/cluster.csv \
+  results_cancer
+```
+
+The script writes three PDFs and two RDS tables to `results_cancer/`. Each table uses peak coordinates as row names. The supplied tables can also be used directly in downstream analyses.
+
+| Peak set | Selection criteria | Peaks | Reference table |
+|---|---|---:|---|
+| Primary-enriched | FDR < 0.05 and log2 fold change < −1 | 243 | [cluster5_primary_peaks.RDS](data/cancer/cluster5_primary_peaks.RDS) |
+| Recurrent-enriched | FDR < 0.05 and log2 fold change > 1 | 155 | [cluster5_recurrent_peaks.RDS](data/cancer/cluster5_recurrent_peaks.RDS) |
+
+[Cluster 5 volcano plot (PDF)](example/cancer/cluster5_volcano.pdf) · Blue indicates primary-enriched peaks and red indicates recurrent-enriched peaks.
+
+<a href="example/cancer/cluster5_volcano.pdf"><img src="example/cancer/cluster5_volcano.png" alt="Cluster 5 differential accessibility volcano plot" width="720"></a>
+
+| [Genomic feature distribution](example/cancer/ChIPseeker_Annotation_Results1.pdf) | [Distance to the TSS](example/cancer/ChIPseeker_Annotation_Results2.pdf) |
+|:---:|:---:|
+| [![Genomic annotations of primary- and recurrent-enriched peaks](example/cancer/ChIPseeker_Annotation_Results1.png)](example/cancer/ChIPseeker_Annotation_Results1.pdf) | [![Peak distances upstream and downstream of the TSS](example/cancer/ChIPseeker_Annotation_Results2.png)](example/cancer/ChIPseeker_Annotation_Results2.pdf) |
 
 <a name="pbmc-10k"></a>
 <a name="example-3-pbmc-10k-analyses-for-figure-5"></a>

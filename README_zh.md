@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入和聚类标签](data/cancer) | 绘制预测细胞簇的 UMAP 图和[各簇的样本组成图](#cancer-composition) |
+| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入和聚类标签](data/cancer) | UMAP 图、[各簇的样本组成](#cancer-composition)和[第 5 簇的差异可及性分析](#cancer-differential-peaks) |
 | [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)、[SCENIC 分析](#pbmc-scenic)、[调控子特异性图](#pbmc-rss)和 [CellOracle 模拟敲除](#pbmc-celloracle) |
 
 各示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
@@ -403,6 +403,48 @@ Rscript --vanilla example/cancer/cluster_composition_bar.R \
 每根柱子代表一个细胞簇，各色块表示来自 PT1、PT2、PT3、RT1、RT2 和 RT3 的细胞在该簇中的占比，合计为 100%。[查看根据当前数据重绘的柱状图（PDF）](example/cancer/cluster_composition_bar.pdf)。
 
 <a href="example/cancer/cluster_composition_bar.pdf"><img src="example/cancer/cluster_composition_bar.png" alt="第 0 至 15 簇中来自六个样本的细胞占比" width="720"></a>
+
+<a name="cancer-differential-peaks"></a>
+
+### 第 5 簇的染色质差异可及性分析
+
+[differ_peaks.R](example/cancer/differ_peaks.R) 筛选第 5 簇的细胞，在每个样本内按峰汇总 ATAC 计数，再用 edgeR 比较 3 个复发肿瘤样本（RT1–RT3）与 3 个原发肿瘤样本（PT1–PT3）。随后使用 ChIPseeker 和 hg38 注释数据库分别注释两组富集峰，将转录起始位点（TSS）上下游各 3 kb 设为启动子区域。
+
+<details>
+<summary>安装本步骤所需的额外 Bioconductor 软件包</summary>
+
+```r
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+BiocManager::install(c("edgeR", "statmod", "ChIPseeker",
+                       "TxDb.Hsapiens.UCSC.hg38.knownGene", "org.Hs.eg.db"),
+                     ask = FALSE, update = FALSE)
+```
+
+</details>
+
+在仓库根目录运行以下命令，输入与样本组成图相同的矩阵和聚类标签。
+
+```bash
+Rscript --vanilla example/cancer/differ_peaks.R \
+  data/cancer/atac_filter.RDS \
+  data/cancer/cluster.csv \
+  results_cancer
+```
+
+脚本在 `results_cancer/` 中生成三张 PDF 和两份以峰坐标为行名的 RDS 结果表。后续分析也可直接使用下表中的文件。
+
+| 富集方向 | 筛选条件 | 峰数量 | 结果文件 |
+|---|---|---:|---|
+| 原发组富集 | FDR < 0.05 且 log2 倍数变化 < −1 | 243 | [cluster5_primary_peaks.RDS](data/cancer/cluster5_primary_peaks.RDS) |
+| 复发组富集 | FDR < 0.05 且 log2 倍数变化 > 1 | 155 | [cluster5_recurrent_peaks.RDS](data/cancer/cluster5_recurrent_peaks.RDS) |
+
+[第 5 簇差异可及性火山图（PDF）](example/cancer/cluster5_volcano.pdf)中，蓝色表示原发组富集峰，红色表示复发组富集峰。
+
+<a href="example/cancer/cluster5_volcano.pdf"><img src="example/cancer/cluster5_volcano.png" alt="第 5 簇染色质差异可及性火山图" width="720"></a>
+
+| [基因组功能区域分布](example/cancer/ChIPseeker_Annotation_Results1.pdf) | [峰与转录起始位点的距离分布](example/cancer/ChIPseeker_Annotation_Results2.pdf) |
+|:---:|:---:|
+| [![两组富集峰的基因组功能注释](example/cancer/ChIPseeker_Annotation_Results1.png)](example/cancer/ChIPseeker_Annotation_Results1.pdf) | [![两组富集峰在 TSS 上下游的距离分布](example/cancer/ChIPseeker_Annotation_Results2.png)](example/cancer/ChIPseeker_Annotation_Results2.pdf) |
 
 <a name="pbmc-10k"></a>
 

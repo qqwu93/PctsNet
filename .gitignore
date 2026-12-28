@@ -11,6 +11,8 @@ results_*/
 *.RDS
 !/data/cell_line/count_matrix.RDS
 !/data/cell_line/motif_TF_predict.RDS
+!/data/cancer/cluster5_primary_peaks.RDS
+!/data/cancer/cluster5_recurrent_peaks.RDS
 !/data/pbmc_10k/rna_filter.RDS
 !/data/pbmc_10k/markers.RDS
 !/data/pbmc_10k/cluster.RDS
