@@ -508,3 +508,18 @@ Rscript --vanilla example/pbmc_10k/SCENIC/filter_barcode.R \
 | `sub_cluster.csv` | 每行一个细胞的簇编号，与条形码顺序一致 | `/col_attrs/cluster` |
 
 生成 loom 文件时，三个注释文件均按无表头的单列文件读取，保留原始顺序。表达矩阵无需转置。
+
+### 生成 PBMC 10K 的 loom 文件
+
+[create_loom.py](example/pbmc_10k/SCENIC/create_loom.py) 读取上一步生成的四个文件，将 RNA 计数矩阵、基因名称、细胞条形码和簇编号写入同一个 loom 文件。
+
+```bash
+python -m pip install loompy==3.0.8
+python example/pbmc_10k/SCENIC/create_loom.py \
+  results_pbmc_10k/SCENIC/sub_rna.mtx \
+  results_pbmc_10k/SCENIC/sub_genes.tsv \
+  results_pbmc_10k/SCENIC/sub_barcodes.tsv \
+  results_pbmc_10k/SCENIC/sub_cluster.csv
+```
+
+输出文件为 `results_pbmc_10k/SCENIC/pbmc_10k.loom`，仅包含第 0、3、5 簇的细胞。

@@ -508,3 +508,18 @@ The script writes four files to `results_pbmc_10k/SCENIC/` for the subsequent lo
 | `sub_cluster.csv` | One cluster label per cell, in barcode order | `/col_attrs/cluster` |
 
 Read each annotation file as a single column without a header. Preserve the order of all three files and use the matrix without transposing it.
+
+### Create the PBMC 10K loom file
+
+[create_loom.py](example/pbmc_10k/SCENIC/create_loom.py) reads the four files above and stores the RNA counts, gene names, cell barcodes and cluster labels in a single loom file.
+
+```bash
+python -m pip install loompy==3.0.8
+python example/pbmc_10k/SCENIC/create_loom.py \
+  results_pbmc_10k/SCENIC/sub_rna.mtx \
+  results_pbmc_10k/SCENIC/sub_genes.tsv \
+  results_pbmc_10k/SCENIC/sub_barcodes.tsv \
+  results_pbmc_10k/SCENIC/sub_cluster.csv
+```
+
+The output, `results_pbmc_10k/SCENIC/pbmc_10k.loom`, contains only cells from clusters 0, 3 and 5.
