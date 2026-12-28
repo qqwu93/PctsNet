@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings and cluster labels](data/cancer) | Plot the predicted cell clusters with UMAP |
+| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings and cluster labels](data/cancer) | Plot the clusters with UMAP and compare [sample composition within clusters](#cancer-composition) |
 | [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches), [SCENIC](#pbmc-scenic), [regulon specificity](#pbmc-rss) and [CellOracle knockouts](#pbmc-celloracle) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
@@ -369,7 +369,7 @@ The following examples use precomputed results from the **tamoxifen-resistant br
 
 ### UMAP of predicted cell clusters
 
-For this dataset, we provide only the [processed results](data/cancer) needed to recreate the UMAP panel. [umap.R](example/cancer/umap.R) uses the cell order in the filtered ATAC matrix, computes UMAP from the cell embeddings and colors each cell by its saved cluster label.
+For this dataset, we provide only the [processed results](data/cancer) needed to recreate the plots below. [umap.R](example/cancer/umap.R) uses the cell order in the filtered ATAC matrix, computes UMAP from the cell embeddings and colors each cell by its saved cluster label.
 
 Run the following command from the repository root in the `pctsnet` environment.
 
@@ -386,6 +386,23 @@ The script automatically joins and verifies `atac_filter.RDS.001` through `.004`
 [Original Figure 4 UMAP panel (PDF)](example/cancer/TT_pre_label.pdf) · Cell positions may vary across software environments. Cluster labels come directly from the supplied file.
 
 <a href="example/cancer/TT_pre_label.pdf"><img src="example/cancer/TT_pre_label.png" alt="UMAP of predicted cell clusters in tamoxifen-resistant breast cancer" width="480"></a>
+
+<a name="cancer-composition"></a>
+
+### Sample composition within each cluster
+
+[cluster_composition_bar.R](example/cancer/cluster_composition_bar.R) reads [cluster.csv](data/cancer/cluster.csv) in ATAC matrix column order. It identifies each sample from the cell ID prefix before the first underscore. Both plotting scripts use [read_atac.R](example/cancer/read_atac.R) to load the matrix from its four parts.
+
+```bash
+Rscript --vanilla example/cancer/cluster_composition_bar.R \
+  data/cancer/cluster.csv \
+  data/cancer/atac_filter.RDS \
+  results_cancer/cluster_composition_bar.pdf
+```
+
+Each bar represents one cluster and sums to 100%. The colored segments show the fraction of cells from PT1, PT2, PT3, RT1, RT2 and RT3 within that cluster. [View the regenerated plot (PDF)](example/cancer/cluster_composition_bar.pdf).
+
+<a href="example/cancer/cluster_composition_bar.pdf"><img src="example/cancer/cluster_composition_bar.png" alt="Percentage of cells from each of six samples within clusters 0 through 15" width="720"></a>
 
 <a name="pbmc-10k"></a>
 <a name="example-3-pbmc-10k-analyses-for-figure-5"></a>

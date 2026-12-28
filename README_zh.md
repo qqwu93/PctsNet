@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入和聚类标签](data/cancer) | 绘制预测细胞簇的 UMAP 图 |
+| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入和聚类标签](data/cancer) | 绘制预测细胞簇的 UMAP 图和[各簇的样本组成图](#cancer-composition) |
 | [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)、[SCENIC 分析](#pbmc-scenic)、[调控子特异性图](#pbmc-rss)和 [CellOracle 模拟敲除](#pbmc-celloracle) |
 
 各示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
@@ -369,7 +369,7 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 
 ### 预测细胞簇的 UMAP 图
 
-对于该数据集，我们仅提供复现 UMAP 子图所需的[已处理结果](data/cancer)。[umap.R](example/cancer/umap.R) 按照过滤后 ATAC 矩阵中的细胞顺序，使用细胞嵌入计算 UMAP 坐标，并根据已保存的聚类标签为细胞着色。
+对于该数据集，我们仅提供复现以下各图所需的[已处理结果](data/cancer)。[umap.R](example/cancer/umap.R) 按照过滤后 ATAC 矩阵中的细胞顺序，使用细胞嵌入计算 UMAP 坐标，并根据已保存的聚类标签为细胞着色。
 
 在 `pctsnet` 环境中，从仓库根目录运行以下命令。
 
@@ -386,6 +386,23 @@ Rscript --vanilla example/cancer/umap.R \
 [图 4 的 UMAP 原图（PDF）](example/cancer/TT_pre_label.pdf) · 在其他软件环境中重新计算 UMAP 时，细胞位置可能有所变化。聚类标签直接取自提供的文件。
 
 <a href="example/cancer/TT_pre_label.pdf"><img src="example/cancer/TT_pre_label.png" alt="他莫昔芬耐药乳腺癌数据的预测细胞簇 UMAP 图" width="480"></a>
+
+<a name="cancer-composition"></a>
+
+### 各细胞簇的样本组成
+
+[cluster_composition_bar.R](example/cancer/cluster_composition_bar.R) 按 ATAC 矩阵的列顺序读取 [cluster.csv](data/cancer/cluster.csv) 中的聚类标签，并将细胞 ID 中第一个下划线前的部分作为样本名。两个绘图脚本均通过 [read_atac.R](example/cancer/read_atac.R) 自动读取矩阵的四个分卷。
+
+```bash
+Rscript --vanilla example/cancer/cluster_composition_bar.R \
+  data/cancer/cluster.csv \
+  data/cancer/atac_filter.RDS \
+  results_cancer/cluster_composition_bar.pdf
+```
+
+每根柱子代表一个细胞簇，各色块表示来自 PT1、PT2、PT3、RT1、RT2 和 RT3 的细胞在该簇中的占比，合计为 100%。[查看根据当前数据重绘的柱状图（PDF）](example/cancer/cluster_composition_bar.pdf)。
+
+<a href="example/cancer/cluster_composition_bar.pdf"><img src="example/cancer/cluster_composition_bar.png" alt="第 0 至 15 簇中来自六个样本的细胞占比" width="720"></a>
 
 <a name="pbmc-10k"></a>
 
