@@ -12,9 +12,10 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
+| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入和聚类标签](data/cancer) | 绘制预测细胞簇的 UMAP 图 |
 | [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)、[SCENIC 分析](#pbmc-scenic)、[调控子特异性图](#pbmc-rss)和 [CellOracle 模拟敲除](#pbmc-celloracle) |
 
-三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
+各示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
 <a name="preprocessing"></a>
 
@@ -358,13 +359,37 @@ Rscript --vanilla example/GM12878/figure_fraction.R results_gm12878
 |---|---|
 | [![PCHi-C 覆盖率 · 10 < 得分 ≤ 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_11.png)](example/GM12878/fraction_odd/fraction_PCHIC_11.pdf) | [![PCHi-C 覆盖率 · 得分 > 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_20.png)](example/GM12878/fraction_odd/fraction_PCHIC_20.pdf) |
 
-<a name="pbmc-10k"></a>
-
 ## 复现图 4 和图 5
 
-我们提供了 **PBMC from a Healthy Donor-No Cell Sorting (10k)** 和 **tamoxifen-resistant breast cancer（他莫昔芬耐药乳腺癌）** 两个数据集的预计算结果。复现图 4 和图 5 时，可直接使用这些结果运行绘图脚本，无需重新进行数据预处理或模型训练。以下示例使用 [PBMC 10K 的分析结果](data/pbmc_10k)复现图 5 中的各个子图。
+以下示例依次使用 **tamoxifen-resistant breast cancer（他莫昔芬耐药乳腺癌）** 和 **PBMC from a Healthy Donor-No Cell Sorting (10k)** 两个数据集的预计算结果，复现图 4 和图 5 中的相应子图。可直接运行绘图脚本，无需重新进行数据预处理或模型训练。
 
-## 示例三 · 图 5 中的 PBMC 10K 分析
+<a name="cancer"></a>
+
+## 示例三 · 图 4 中的他莫昔芬耐药乳腺癌分析
+
+### 预测细胞簇的 UMAP 图
+
+对于该数据集，我们仅提供复现 UMAP 子图所需的[已处理结果](data/cancer)。[umap.R](example/cancer/umap.R) 按照过滤后 ATAC 矩阵中的细胞顺序，使用细胞嵌入计算 UMAP 坐标，并根据已保存的聚类标签为细胞着色。
+
+在 `pctsnet` 环境中，从仓库根目录运行以下命令。
+
+```bash
+Rscript --vanilla example/cancer/umap.R \
+  data/cancer/atac_filter.RDS \
+  data/cancer/embedding.csv \
+  data/cancer/cluster_k50_res1.csv \
+  results_cancer/TT_pre_label.pdf
+```
+
+脚本会自动合并并校验 `atac_filter.RDS.001` 至 `.004` 四个分卷。两个 CSV 文件的行顺序须与 ATAC 矩阵的列顺序一致。
+
+[图 4 的 UMAP 原图（PDF）](example/cancer/TT_pre_label.pdf) · 在其他软件环境中重新计算 UMAP 时，细胞位置可能有所变化。聚类标签直接取自提供的文件。
+
+<a href="example/cancer/TT_pre_label.pdf"><img src="example/cancer/TT_pre_label.png" alt="他莫昔芬耐药乳腺癌数据的预测细胞簇 UMAP 图" width="480"></a>
+
+<a name="pbmc-10k"></a>
+
+## 示例四 · 图 5 中的 PBMC 10K 分析
 
 ### 细胞聚类 UMAP 图
 

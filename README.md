@@ -12,6 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
+| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings and cluster labels](data/cancer) | Plot the predicted cell clusters with UMAP |
 | [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches), [SCENIC](#pbmc-scenic), [regulon specificity](#pbmc-rss) and [CellOracle knockouts](#pbmc-celloracle) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
@@ -358,13 +359,38 @@ The [seven panels](example/GM12878/fraction_odd) show PctsNet enrichment and cov
 |---|---|
 | [![PCHi-C coverage · 10 < score ≤ 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_11.png)](example/GM12878/fraction_odd/fraction_PCHIC_11.pdf) | [![PCHi-C coverage · Score > 20](example/GM12878/fraction_odd/preview/fraction_PCHIC_20.png)](example/GM12878/fraction_odd/fraction_PCHIC_20.pdf) |
 
-<a name="pbmc-10k"></a>
-
 ## Reproducing Figures 4 and 5
 
-To reproduce Figures 4 and 5, start with the precomputed results provided for the **PBMC from a Healthy Donor-No Cell Sorting (10k)** and **tamoxifen-resistant breast cancer** datasets. You can run the plotting scripts directly without repeating preprocessing or model training. The examples below use the [PBMC 10K results](data/pbmc_10k) to recreate the panels in Figure 5.
+The following examples use precomputed results from the **tamoxifen-resistant breast cancer** dataset for Figure 4 and the **PBMC from a Healthy Donor-No Cell Sorting (10k)** dataset for Figure 5. You can run the plotting scripts without repeating preprocessing or model training.
 
-## Example 3. PBMC 10K analyses for Figure 5
+<a name="cancer"></a>
+
+## Example 3. Tamoxifen-resistant breast cancer analysis for Figure 4
+
+### UMAP of predicted cell clusters
+
+For this dataset, we provide only the [processed results](data/cancer) needed to recreate the UMAP panel. [umap.R](example/cancer/umap.R) uses the cell order in the filtered ATAC matrix, computes UMAP from the cell embeddings and colors each cell by its saved cluster label.
+
+Run the following command from the repository root in the `pctsnet` environment.
+
+```bash
+Rscript --vanilla example/cancer/umap.R \
+  data/cancer/atac_filter.RDS \
+  data/cancer/embedding.csv \
+  data/cancer/cluster_k50_res1.csv \
+  results_cancer/TT_pre_label.pdf
+```
+
+The script automatically joins and verifies `atac_filter.RDS.001` through `.004`. Keep the rows of both CSV files in the same order as the columns of the ATAC matrix.
+
+[Original Figure 4 UMAP panel (PDF)](example/cancer/TT_pre_label.pdf) · Cell positions may vary across software environments. Cluster labels come directly from the supplied file.
+
+<a href="example/cancer/TT_pre_label.pdf"><img src="example/cancer/TT_pre_label.png" alt="UMAP of predicted cell clusters in tamoxifen-resistant breast cancer" width="480"></a>
+
+<a name="pbmc-10k"></a>
+<a name="example-3-pbmc-10k-analyses-for-figure-5"></a>
+
+## Example 4. PBMC 10K analyses for Figure 5
 
 ### UMAP of cell clusters
 
