@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)和 [SCENIC 输入文件](#pbmc-scenic) |
+| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)、[SCENIC 分析](#pbmc-scenic)和[调控子特异性图](#pbmc-rss) |
 
 三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
@@ -550,3 +550,20 @@ sbatch example/pbmc_10k/SCENIC/SCENIC_pbmc.sh \
 ```
 
 请同时保留 `SCENIC5/scenicOptions_step4_AUCell_score.rds` 和同目录的 `int/` 文件夹。选项文件记录了活性矩阵的路径，连续型调控子活性得分存放在 `SCENIC5/int/3.4_regulonAUC.Rds` 中。
+
+<a name="pbmc-rss"></a>
+
+### 第 3、5、0 簇的调控子特异性
+
+[analysis.R](example/pbmc_10k/SCENIC/analysis.R) 按细胞条形码将 AUCell 活性得分与 loom 文件中的簇标签对应起来，计算各调控子在每个簇中的特异性得分（RSS）。绘图时排除名称含 `extended` 的调控子。在装有 `ggplot2` 和 `hdf5r` 的 SCENIC 环境中运行以下命令。
+
+```bash
+work=results_pbmc_10k/SCENIC
+Rscript --vanilla example/pbmc_10k/SCENIC/analysis.R \
+  "$work/SCENIC5/scenicOptions_step4_AUCell_score.rds" \
+  "$work/sub_pbmc_10k.loom" "$work/rssPlot_regulon.pdf"
+```
+
+脚本生成 `results_pbmc_10k/SCENIC/rssPlot_regulon.pdf`。[原图（PDF）](example/pbmc_10k/SCENIC/rssPlot_regulon.pdf)中，点越大、颜色越暖，表示该调控子在对应簇中的特异性越高。
+
+<a href="example/pbmc_10k/SCENIC/rssPlot_regulon.pdf"><img src="example/pbmc_10k/SCENIC/rssPlot_regulon.png" alt="PBMC 第 3、5、0 簇的调控子特异性得分" width="580"></a>

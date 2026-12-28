@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches) and [SCENIC inputs](#pbmc-scenic) |
+| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches), [SCENIC](#pbmc-scenic) and [regulon specificity](#pbmc-rss) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
 
@@ -550,3 +550,20 @@ sbatch example/pbmc_10k/SCENIC/SCENIC_pbmc.sh \
 ```
 
 Keep `SCENIC5/scenicOptions_step4_AUCell_score.rds` together with its `int/` directory. The options file points to the continuous activity scores in `SCENIC5/int/3.4_regulonAUC.Rds`.
+
+<a name="pbmc-rss"></a>
+
+### Regulon specificity across clusters 3, 5 and 0
+
+[analysis.R](example/pbmc_10k/SCENIC/analysis.R) matches the AUCell scores to the cluster labels in the loom file by cell barcode. It calculates a regulon specificity score (RSS) for each cluster and excludes extended regulons from the plot. Run the command below with `ggplot2` and `hdf5r` installed in the SCENIC environment.
+
+```bash
+work=results_pbmc_10k/SCENIC
+Rscript --vanilla example/pbmc_10k/SCENIC/analysis.R \
+  "$work/SCENIC5/scenicOptions_step4_AUCell_score.rds" \
+  "$work/sub_pbmc_10k.loom" "$work/rssPlot_regulon.pdf"
+```
+
+The script writes `results_pbmc_10k/SCENIC/rssPlot_regulon.pdf`. In the [reference figure (PDF)](example/pbmc_10k/SCENIC/rssPlot_regulon.pdf), larger dots and warmer colors indicate greater specificity for the indicated cluster.
+
+<a href="example/pbmc_10k/SCENIC/rssPlot_regulon.pdf"><img src="example/pbmc_10k/SCENIC/rssPlot_regulon.png" alt="Regulon specificity scores for PBMC clusters 3, 5 and 0" width="580"></a>
