@@ -469,7 +469,32 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 |:---:|:---:|
 | ![原发组差异峰关联的 TF](example/cancer/different_peaks_TF_primary.png) | ![复发组差异峰关联的 TF](example/cancer/different_peaks_TF_recurrent.png) |
 
-两组对应的**峰间互作表**分别为 [primary_diff_peaks_interaction.RDS](data/cancer/primary_diff_peaks_interaction.RDS) 和 [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS)。这两张表从各组的预测网络中筛选得到，保留 `Interaction > 0.2` 且至少一端属于该组已匹配到 motif 的差异峰的互作。
+#### 峰间互作结果
+
+提供原发组和复发组的预测网络后，`primary_recurrent_peak_TF.R` 还会在 `results_cancer/` 下生成两份**峰间互作表**。两份结果均可直接下载。
+
+| 组别 | 输入的预测网络 | 脚本输出文件 |
+|---|---|---|
+| 原发组 | `cluster_PT.RDS` | [primary_diff_peaks_interaction.RDS](data/cancer/primary_diff_peaks_interaction.RDS) |
+| 复发组 | `cluster_RT.RDS` | [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) |
+
+脚本保留 `Interaction > 0.2` 的峰对，并要求至少一端属于该组中匹配到 motif 的差异峰。
+
+<details>
+<summary>使用原始预测网络重新生成两份 RDS 结果</summary>
+
+仓库未包含这两份原始预测网络。将它们放在仓库根目录后，运行以下命令。
+
+```bash
+Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
+  data/cancer/cluster5_primary_peaks.RDS \
+  data/cancer/cluster5_recurrent_peaks.RDS \
+  data/cancer/motif_TF_predict.RDS \
+  data/cancer/peak_motif_have.RDS \
+  results_cancer cluster_PT.RDS cluster_RT.RDS
+```
+
+</details>
 
 <a name="pbmc-10k"></a>
 

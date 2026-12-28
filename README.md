@@ -469,7 +469,32 @@ The script exports the two top 20 TF lists used in Figure 4g to `results_cancer/
 |:---:|:---:|
 | ![TFs associated with primary-enriched peaks](example/cancer/different_peaks_TF_primary.png) | ![TFs associated with recurrent-enriched peaks](example/cancer/different_peaks_TF_recurrent.png) |
 
-The corresponding **peak–peak interaction tables** are [primary_diff_peaks_interaction.RDS](data/cancer/primary_diff_peaks_interaction.RDS) and [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS). These tables were filtered from the respective prediction networks, keeping pairs with `Interaction > 0.2` and at least one endpoint in the group's motif-matched differential peaks.
+#### Peak–peak interaction outputs
+
+When supplied with the primary and recurrent prediction networks, `primary_recurrent_peak_TF.R` also writes two **peak–peak interaction tables** to `results_cancer/`. Both outputs are available for download.
+
+| Tumor group | Network input | Script output |
+|---|---|---|
+| Primary | `cluster_PT.RDS` | [primary_diff_peaks_interaction.RDS](data/cancer/primary_diff_peaks_interaction.RDS) |
+| Recurrent | `cluster_RT.RDS` | [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) |
+
+The script retains pairs with `Interaction > 0.2` and at least one endpoint among the group's motif-matched differential peaks.
+
+<details>
+<summary>Regenerate both RDS outputs from the original networks</summary>
+
+The two original network files are separate inputs and are not included in the repository. With both files in the repository root, run the following command.
+
+```bash
+Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
+  data/cancer/cluster5_primary_peaks.RDS \
+  data/cancer/cluster5_recurrent_peaks.RDS \
+  data/cancer/motif_TF_predict.RDS \
+  data/cancer/peak_motif_have.RDS \
+  results_cancer cluster_PT.RDS cluster_RT.RDS
+```
+
+</details>
 
 <a name="pbmc-10k"></a>
 <a name="example-3-pbmc-10k-analyses-for-figure-5"></a>
