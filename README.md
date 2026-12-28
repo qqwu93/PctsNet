@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts a peak intera
 |---|---|---|
 | [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
 | [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory) and [GeneSwitches](#pbmc-geneswitches) |
+| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches) and [SCENIC inputs](#pbmc-scenic) |
 
 The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
 
@@ -484,3 +484,27 @@ GeneSwitches analyzes the two segments separately using pseudotime from the same
 | [![Gene switching in clusters 3 and 5](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.pdf) | [![Gene switching in clusters 5 and 0](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.pdf) |
 
 For each segment, the script selects up to 30 surface protein genes and transcription factors combined, then adds genes from the top 30 across all gene types without duplicating entries. Downsampling and label placement can vary between runs.
+
+<a name="pbmc-scenic"></a>
+
+### Prepare inputs for a SCENIC loom file
+
+[filter_barcode.R](example/pbmc_10k/SCENIC/filter_barcode.R) selects cells from clusters 0, 3 and 5 using the [RNA count matrix](data/pbmc_10k/rna_filter.RDS) and the [cluster labels](data/pbmc_10k/cluster.RDS) from the trajectory analysis. Keep the labels in RNA column order. Run from the repository root with the R package `Matrix` installed.
+
+```bash
+Rscript --vanilla example/pbmc_10k/SCENIC/filter_barcode.R \
+  data/pbmc_10k/rna_filter.RDS \
+  data/pbmc_10k/cluster.RDS \
+  results_pbmc_10k/SCENIC
+```
+
+The script writes four files to `results_pbmc_10k/SCENIC/` for the subsequent loom creation step.
+
+| Output | Contents | Destination in the loom file |
+|---|---|---|
+| `sub_rna.mtx` | Sparse RNA counts in Matrix Market format, with genes in rows and cells in columns | `/matrix` |
+| `sub_genes.tsv` | One gene name per matrix row | `/row_attrs/Gene` |
+| `sub_barcodes.tsv` | One cell barcode per matrix column | `/col_attrs/CellID` |
+| `sub_cluster.csv` | One cluster label per cell, in barcode order | `/col_attrs/cluster` |
+
+Read each annotation file as a single column without a header. Preserve the order of all three files and use the matrix without transposing it.

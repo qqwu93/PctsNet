@@ -12,7 +12,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 |---|---|---|
 | [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
 | [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)和 [GeneSwitches 分析](#pbmc-geneswitches) |
+| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)和 [SCENIC 输入文件](#pbmc-scenic) |
 
 三个示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
 
@@ -484,3 +484,27 @@ GeneSwitches 使用同一次 Slingshot 拟合得到的拟时间，分别分析�
 | [![第 3、5 簇的基因开关时间轴](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.pdf) | [![第 5、0 簇的基因开关时间轴](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.pdf) |
 
 每段轨迹从表面蛋白编码基因和转录因子中合计选取最多 30 个基因，再从全部基因排名前 30 的结果中补入未重复的基因。不同运行之间，随机下采样结果和标签位置可能有所变化。
+
+<a name="pbmc-scenic"></a>
+
+### 为 SCENIC 准备生成 loom 文件所需的数据
+
+[filter_barcode.R](example/pbmc_10k/SCENIC/filter_barcode.R) 使用轨迹分析中的 [RNA 计数矩阵](data/pbmc_10k/rna_filter.RDS)和[聚类标签](data/pbmc_10k/cluster.RDS)筛选第 0、3、5 簇的细胞。聚类标签的顺序须与 RNA 矩阵的列顺序一致。安装 R 包 `Matrix` 后，在仓库根目录运行以下命令。
+
+```bash
+Rscript --vanilla example/pbmc_10k/SCENIC/filter_barcode.R \
+  data/pbmc_10k/rna_filter.RDS \
+  data/pbmc_10k/cluster.RDS \
+  results_pbmc_10k/SCENIC
+```
+
+脚本在 `results_pbmc_10k/SCENIC/` 下生成四个文件，供下一步创建 loom 文件使用。
+
+| 输出文件 | 内容 | 对应的 loom 字段 |
+|---|---|---|
+| `sub_rna.mtx` | Matrix Market 格式的稀疏 RNA 计数矩阵，行为基因，列为细胞 | `/matrix` |
+| `sub_genes.tsv` | 每行一个基因名称，与矩阵的行一一对应 | `/row_attrs/Gene` |
+| `sub_barcodes.tsv` | 每行一个细胞条形码，与矩阵的列一一对应 | `/col_attrs/CellID` |
+| `sub_cluster.csv` | 每行一个细胞的簇编号，与条形码顺序一致 | `/col_attrs/cluster` |
+
+生成 loom 文件时，三个注释文件均按无表头的单列文件读取，保留原始顺序。表达矩阵无需转置。
