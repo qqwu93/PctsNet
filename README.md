@@ -523,3 +523,30 @@ python example/pbmc_10k/SCENIC/create_loom.py \
 ```
 
 The output, `results_pbmc_10k/SCENIC/pbmc_10k.loom`, contains only cells from clusters 0, 3 and 5.
+
+### Run SCENIC and score regulon activity
+
+[SCENIC_pbmc.R](example/pbmc_10k/SCENIC/SCENIC_pbmc.R) runs GENIE3, builds co-expression modules, identifies motif-supported regulons and scores their activity with AUCell. Use a Linux R environment with [SCENIC](https://github.com/aertslab/SCENIC), AUCell, GENIE3, RcisTarget, SCopeLoomR, doParallel, doRNG and Rtsne. The analysis uses the human v9 motif annotations from RcisTarget.
+
+Place both ranking files from the [human hg19 cisTarget archive](https://resources.aertslab.org/cistarget/databases/old/homo_sapiens/hg19/refseq_r45/mc9nr/gene_based/) in `cisTarget_databases/human/`. SCENIC starts with both databases and uses the 10 kb database for regulon inference.
+
+- `hg19-500bp-upstream-7species.mc9nr.feather`
+- `hg19-tss-centered-10kb-7species.mc9nr.feather`
+
+The original SCENIC run named the filtered loom file `sub_pbmc_10k.loom`. Copy the file from the preceding step under that name, then run the analysis from the repository root.
+
+```bash
+work=results_pbmc_10k/SCENIC
+cp "$work/pbmc_10k.loom" "$work/sub_pbmc_10k.loom"
+Rscript --vanilla example/pbmc_10k/SCENIC/SCENIC_pbmc.R \
+  "$work/sub_pbmc_10k.loom" cisTarget_databases/human "$work/SCENIC5" 8
+```
+
+For a Slurm run, replace the `Rscript` command with the [submission script](example/pbmc_10k/SCENIC/SCENIC_pbmc.sh).
+
+```bash
+sbatch example/pbmc_10k/SCENIC/SCENIC_pbmc.sh \
+  "$work/sub_pbmc_10k.loom" cisTarget_databases/human "$work/SCENIC5"
+```
+
+Keep `SCENIC5/scenicOptions_step4_AUCell_score.rds` together with its `int/` directory. The options file points to the continuous activity scores in `SCENIC5/int/3.4_regulonAUC.Rds`.

@@ -523,3 +523,30 @@ python example/pbmc_10k/SCENIC/create_loom.py \
 ```
 
 输出文件为 `results_pbmc_10k/SCENIC/pbmc_10k.loom`，仅包含第 0、3、5 簇的细胞。
+
+### 运行 SCENIC 并计算调控子活性
+
+[SCENIC_pbmc.R](example/pbmc_10k/SCENIC/SCENIC_pbmc.R) 使用 GENIE3 推断共表达网络，构建共表达模块，根据基序富集结果识别调控子，再使用 AUCell 计算各细胞的调控子活性。请在 Linux 的 R 环境中安装 [SCENIC](https://github.com/aertslab/SCENIC)、AUCell、GENIE3、RcisTarget、SCopeLoomR、doParallel、doRNG 和 Rtsne。本分析使用 RcisTarget 中的人类 v9 基序注释。
+
+从[人类 hg19 cisTarget 数据库归档](https://resources.aertslab.org/cistarget/databases/old/homo_sapiens/hg19/refseq_r45/mc9nr/gene_based/)下载以下两个排名文件，放入 `cisTarget_databases/human/`。SCENIC 初始化时加载两个数据库，推断调控子时使用 10 kb 数据库。
+
+- `hg19-500bp-upstream-7species.mc9nr.feather`
+- `hg19-tss-centered-10kb-7species.mc9nr.feather`
+
+原始 SCENIC 分析将筛选后的文件命名为 `sub_pbmc_10k.loom`。在仓库根目录运行以下命令，将上一步的文件复制为该名称并开始分析。
+
+```bash
+work=results_pbmc_10k/SCENIC
+cp "$work/pbmc_10k.loom" "$work/sub_pbmc_10k.loom"
+Rscript --vanilla example/pbmc_10k/SCENIC/SCENIC_pbmc.R \
+  "$work/sub_pbmc_10k.loom" cisTarget_databases/human "$work/SCENIC5" 8
+```
+
+在 Slurm 集群上，可将上面的 `Rscript` 命令换成以下[任务提交脚本](example/pbmc_10k/SCENIC/SCENIC_pbmc.sh)。
+
+```bash
+sbatch example/pbmc_10k/SCENIC/SCENIC_pbmc.sh \
+  "$work/sub_pbmc_10k.loom" cisTarget_databases/human "$work/SCENIC5"
+```
+
+请同时保留 `SCENIC5/scenicOptions_step4_AUCell_score.rds` 和同目录的 `int/` 文件夹。选项文件记录了活性矩阵的路径，连续型调控子活性得分存放在 `SCENIC5/int/3.4_regulonAUC.Rds` 中。
