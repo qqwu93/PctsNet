@@ -529,7 +529,7 @@ Rscript --vanilla example/pbmc_10k/umap.R \
   results_pbmc_10k/pbmc_10k_signac_umap_01.pdf
 ```
 
-The two UMAP inputs, `embedding.csv` and `clusters.csv`, contain no cell IDs. Keep their rows in the same order as the columns of `rna_filter.RDS`. The embedding file has no header. The cluster file has one column named `x`.
+The two UMAP inputs, `embedding.csv` and `clusters.csv`, contain no cell IDs.
 
 [Original Figure 5 UMAP panel (PDF)](example/pbmc_10k/pbmc_10k_signac_umap_01.pdf).
 
