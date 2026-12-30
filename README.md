@@ -502,7 +502,7 @@ If you regenerated the interaction table, use `results_cancer/recurrent_diff_pea
 
 #### Word cloud representation of genes associated with interacting peaks
 
-Open the **Word Cloud Analysis** web tool and import `recurrent_genes.csv` or paste its contents. Use the gene symbols as words, generate the word cloud and export the image. Each symbol occurs once in this list. Reproducing the original word sizes requires the original gene weights.
+Open the **Word Cloud Analysis** web tool and import `recurrent_genes.csv` or paste its contents. Use the gene symbols as words, generate the word cloud and export the image. Each symbol occurs once in this list.
 
 #### Overall survival analysis with GEPIA2
 
@@ -510,7 +510,6 @@ Open the **Word Cloud Analysis** web tool and import `recurrent_genes.csv` or pa
 2. Paste the gene symbols from `recurrent_genes.csv` into the gene signature field. **Remove any transcription factor (TF) symbols that GEPIA2 does not recognize** before running the analysis.
 3. Select **Overall Survival**, choose the breast cancer cohort or subtype and set the high and low expression group cutoffs. Generate and download the Kaplan–Meier plot.
 
-The CSV provides the gene symbols. Reproducing the original survival curve also requires the same [GEPIA2 gene signature](https://doi.org/10.1093/nar/gkz430), patient cohort and group cutoffs.
 
 <a name="pbmc-10k"></a>
 <a name="example-3-pbmc-10k-analyses-for-figure-5"></a>
