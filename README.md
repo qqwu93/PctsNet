@@ -511,7 +511,9 @@ The script matches the gene symbols to the TFs in [`recurrent_top20_tf.RDS`](dat
 
 For matching symbols, the script uses the TF `Count` as the word weight. With the supplied data, FOXA1 is the only match and has a weight of 125. For the remaining genes, the script draws random integers from 20 to 50 for display. These random weights and the layout can vary between runs.
 
-The script saves the weights in `recurrent_genes_df.RDS` and `recurrent_genes_df.csv` and draws up to 200 words in `results_cancer/recurrent_genes_wordcloud.pdf`. The plotting function skips words that do not fit on the page. [View the example word cloud (PDF)](example/cancer/recurrent_genes_wordcloud.pdf).
+The script saves the weights in `recurrent_genes_df.RDS` and `recurrent_genes_df.csv` and draws up to 200 words in `results_cancer/recurrent_genes_wordcloud.pdf`. The plotting function skips words that do not fit on the page.
+
+<a href="example/cancer/recurrent_genes_wordcloud.pdf"><img src="example/cancer/recurrent_genes_wordcloud.png" alt="Word cloud of genes associated with interacting peaks in recurrent tumors, with FOXA1 at the center" width="720"></a>
 
 #### Overall survival analysis with GEPIA2
 

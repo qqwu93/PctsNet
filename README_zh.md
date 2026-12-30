@@ -516,7 +516,9 @@ Rscript --vanilla example/cancer/recurrent_genes.R \
 
 匹配到的基因使用 TF 表中的 `Count` 作为词云权重。示例数据中只有 FOXA1 匹配，权重为 125。其余基因的显示权重从 20 到 50 之间随机抽取整数。每次运行的随机权重和词云布局可能不同。
 
-脚本将权重保存到 `recurrent_genes_df.RDS` 和 `recurrent_genes_df.csv`，并在 `results_cancer/recurrent_genes_wordcloud.pdf` 中绘制最多 200 个词。绘图函数会跳过页面上放不下的词。[查看词云示例（PDF）](example/cancer/recurrent_genes_wordcloud.pdf)。
+脚本将权重保存到 `recurrent_genes_df.RDS` 和 `recurrent_genes_df.csv`，并在 `results_cancer/recurrent_genes_wordcloud.pdf` 中绘制最多 200 个词。绘图函数会跳过页面上放不下的词。
+
+<a href="example/cancer/recurrent_genes_wordcloud.pdf"><img src="example/cancer/recurrent_genes_wordcloud.png" alt="复发组互作峰关联基因的词云图，FOXA1 位于中央" width="720"></a>
 
 #### 使用 GEPIA2 进行总体生存分析
 
