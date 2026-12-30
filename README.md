@@ -550,9 +550,6 @@ Rscript --vanilla example/pbmc_10k/dotplot.R \
 
 `--figure5` selects the ten markers shown in the original panel.
 
-Dot size shows the percentage of cells in each cluster expressing the gene. Color shows the log-transformed mean normalized expression.
-[Original Figure 5 dot plot (PDF)](example/pbmc_10k/dotplot_markers_signac.pdf)
-
 <a href="example/pbmc_10k/dotplot_markers_signac.pdf"><img src="example/pbmc_10k/dotplot_markers_signac.png" alt="Expression of ten marker genes across PBMC 10K clusters 0 through 7" width="760"></a>
 
 <a name="pbmc-heatmap"></a>
@@ -591,7 +588,6 @@ Rscript --vanilla example/pbmc_10k/GO_enrichment.R \
   results_pbmc_10k/GO_enrichment.pdf
 ```
 
-The heatmap combines the 20 Gene Ontology biological process terms with the lowest adjusted P values in each cluster. Colors show `−log10(adjusted P)` standardized within each row. Red indicates a higher score for that term relative to the other clusters.
 
 <a name="pbmc-trajectory"></a>
 
@@ -603,7 +599,6 @@ The heatmap combines the 20 Gene Ontology biological process terms with the lowe
 |---|---|
 | [![Cells colored by cluster with the fitted Slingshot curve](example/pbmc_10k/clusters_trajectory.png)](example/pbmc_10k/clusters_trajectory.pdf) | [![Cells colored by pseudotime from purple to yellow](example/pbmc_10k/clusters_pseudotime.png)](example/pbmc_10k/clusters_pseudotime.pdf) |
 
-Slingshot fits the black curve to the supplied coordinates, starting in cluster 3. The left panel shows clusters 3 (teal), 5 (purple) and 0 (coral). The right panel shows increasing pseudotime from dark purple to yellow.
 
 Run the following command once from the repository root to generate these two panels and the four [GeneSwitches and expression panels](#pbmc-geneswitches) below. The script uses `Matrix`, `Seurat`, `viridisLite`, `fields`, `slingshot`, `SingleCellExperiment` and [GeneSwitches](https://github.com/SGDDNB/GeneSwitches).
 
@@ -626,13 +621,11 @@ The [trajectory script](example/pbmc_10k/trajectory_GeneSwitches.R) overlays nor
 |---|---|
 | [![LEF1 expression along the PBMC trajectory](example/pbmc_10k/expressiom_LEF1.png)](example/pbmc_10k/expressiom_LEF1.pdf) | [![RORA expression along the PBMC trajectory](example/pbmc_10k/expressiom_RORA.png)](example/pbmc_10k/expressiom_RORA.pdf) |
 
-GeneSwitches analyzes the two segments separately using pseudotime from the same Slingshot fit. Each point represents a gene. Its horizontal position indicates the estimated switching time. Points above the line represent genes switching on and those below it represent genes switching off. Distance from the line shows the model's pseudo-R².
 
 | [Clusters 3 → 5 (PDF)](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.pdf) | [Clusters 5 → 0 (PDF)](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.pdf) |
 |---|---|
 | [![Gene switching in clusters 3 and 5](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.pdf) | [![Gene switching in clusters 5 and 0](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.pdf) |
 
-For each segment, the script selects up to 30 surface protein genes and transcription factors combined, then adds genes from the top 30 across all gene types without duplicating entries.
 
 <a name="pbmc-scenic"></a>
 
