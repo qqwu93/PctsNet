@@ -548,10 +548,9 @@ Rscript --vanilla example/pbmc_10k/dotplot.R \
   results_pbmc_10k/dotplot_markers_signac.pdf --figure5
 ```
 
-`--figure5` selects the ten markers shown in the original panel, with `FCGR3A` labeled as `CD16`. Omit the flag to include `ZNF683` and `FCER1A` in the marker list.
+`--figure5` selects the ten markers shown in the original panel.
 
-Dot size shows the percentage of cells in each cluster expressing the gene. Color shows the log-transformed mean normalized expression. The plot omits dots with `log1p(mean normalized expression) < 0.42`, so a blank position can indicate low expression.
-
+Dot size shows the percentage of cells in each cluster expressing the gene. Color shows the log-transformed mean normalized expression.
 [Original Figure 5 dot plot (PDF)](example/pbmc_10k/dotplot_markers_signac.pdf)
 
 <a href="example/pbmc_10k/dotplot_markers_signac.pdf"><img src="example/pbmc_10k/dotplot_markers_signac.png" alt="Expression of ten marker genes across PBMC 10K clusters 0 through 7" width="760"></a>
@@ -592,7 +591,7 @@ Rscript --vanilla example/pbmc_10k/GO_enrichment.R \
   results_pbmc_10k/GO_enrichment.pdf
 ```
 
-The heatmap combines the 20 Gene Ontology biological process terms with the lowest adjusted P values in each cluster. Colors show `−log10(adjusted P)` standardized within each row. Red indicates a higher score for that term relative to the other clusters. Results may vary with the annotation database version.
+The heatmap combines the 20 Gene Ontology biological process terms with the lowest adjusted P values in each cluster. Colors show `−log10(adjusted P)` standardized within each row. Red indicates a higher score for that term relative to the other clusters.
 
 <a name="pbmc-trajectory"></a>
 
@@ -616,7 +615,6 @@ Rscript --vanilla example/pbmc_10k/trajectory_GeneSwitches.R \
   results_pbmc_10k/trajectory
 ```
 
-Keep both inputs in their original order. The `V1` column in `cluster.RDS` follows the columns of the RNA matrix. The `x,y` rows in `fa_coordinates.csv` follow the same order after selecting clusters 0, 3 and 5. Neither file contains cell IDs.
 
 <a name="pbmc-geneswitches"></a>
 
@@ -634,7 +632,7 @@ GeneSwitches analyzes the two segments separately using pseudotime from the same
 |---|---|
 | [![Gene switching in clusters 3 and 5](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_3_5_LEF1_RORA.pdf) | [![Gene switching in clusters 5 and 0](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.png)](example/pbmc_10k/GeneSwitches_5_0_LEF1_RORA.pdf) |
 
-For each segment, the script selects up to 30 surface protein genes and transcription factors combined, then adds genes from the top 30 across all gene types without duplicating entries. Downsampling and label placement can vary between runs.
+For each segment, the script selects up to 30 surface protein genes and transcription factors combined, then adds genes from the top 30 across all gene types without duplicating entries.
 
 <a name="pbmc-scenic"></a>
 
