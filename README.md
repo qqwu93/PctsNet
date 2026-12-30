@@ -298,7 +298,7 @@ Rscript --vanilla example/GM12878/fraction2.R results_gm12878
 
 For a GM12878 network from step 12, set `NETWORK` to the corresponding `stages/networks/pairs_<id>.csv.gz` file. Check the cluster identity and genome assembly first. Use a new output directory for each network.
 
-[`same_peak_pchic.R`](example/GM12878/same_peak_pchic.R) retains positive Pearson scores and reference contacts whose anchors share a compartment label. It matches anchors by overlap or by allowing a gap of 100, 500 or 1,000 bp. Both ends of a predicted pair must match the same reference contact in either orientation for the pair to count as supported.
+[`same_peak_pchic.R`](example/GM12878/same_peak_pchic.R) retains positive Pearson scores and reference contacts whose anchors share a compartment label. It matches anchors by overlap or by allowing a gap of 1,000 bp. Both ends of a predicted pair must match the same reference contact in either orientation for the pair to count as supported.
 
 | Output in `results_gm12878/` | Interpretation |
 |---|---|
