@@ -488,7 +488,7 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 
 ### Genes associated with interacting peaks in recurrent tumors
 
-[recurrent_genes.R](example/cancer/recurrent_genes.R) reads [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) from the preceding step. It combines both ends of each interaction, removes duplicate peaks and annotates them with ChIPseeker. It uses the same Bioconductor packages as the [differential peak analysis](#cancer-differential-peaks).
+[recurrent_genes.R](example/cancer/recurrent_genes.R) reads [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) from the preceding step and retains pairs with `Interaction > 0.5`. It combines `Peak1` and `Peak2`, removes duplicate peaks and uses ChIPseeker to annotate them against hg38 with a promoter window of ±3 kb around the TSS. The script uses `stringr` and the same Bioconductor packages as the [differential peak analysis](#cancer-differential-peaks).
 
 Run from the repository root with the supplied interaction table.
 
@@ -498,16 +498,16 @@ Rscript --vanilla example/cancer/recurrent_genes.R \
   results_cancer/recurrent_genes.csv
 ```
 
-If you regenerated the interaction table, use `results_cancer/recurrent_diff_peaks_interaction.RDS` as the input. The output file, `recurrent_genes.csv`, contains one unique gene symbol per row in the `SYMBOL` column.
+If you regenerated the interaction table, use `results_cancer/recurrent_diff_peaks_interaction.RDS` as the input. For the supplied table, 934 interaction rows yield 551 unique peaks and 213 distinct gene symbols. The script saves the symbols as a character vector in `results_cancer/recurrent_genes.RDS` and writes one symbol per line to `results_cancer/recurrent_genes.csv` without a header or row names.
 
 #### Word cloud representation of genes associated with interacting peaks
 
-Open the **Word Cloud Analysis** web tool and import `recurrent_genes.csv` or paste the `SYMBOL` column without its header. Use the gene symbols as words, generate the word cloud and export the image. Each symbol occurs once in this list. Reproducing the original word sizes requires the original gene weights.
+Open the **Word Cloud Analysis** web tool and import `recurrent_genes.csv` or paste its contents. Use the gene symbols as words, generate the word cloud and export the image. Each symbol occurs once in this list. Reproducing the original word sizes requires the original gene weights.
 
 #### Overall survival analysis with GEPIA2
 
 1. Open [GEPIA2 Survival Analysis](http://gepia2.cancer-pku.cn/#survival) and select **Survival Plots**.
-2. Copy the gene symbols from `recurrent_genes.csv`, excluding the header, and enter them as a gene signature. Check which symbols GEPIA2 recognizes.
+2. Paste the gene symbols from `recurrent_genes.csv` into the gene signature field. **Remove any transcription factor (TF) symbols that GEPIA2 does not recognize** before running the analysis.
 3. Select **Overall Survival**, choose the breast cancer cohort or subtype and set the high and low expression group cutoffs. Generate and download the Kaplan–Meier plot.
 
 The CSV provides the gene symbols. Reproducing the original survival curve also requires the same [GEPIA2 gene signature](https://doi.org/10.1093/nar/gkz430), patient cohort and group cutoffs.

@@ -493,7 +493,7 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 
 ### 复发组互作峰关联的基因
 
-[recurrent_genes.R](example/cancer/recurrent_genes.R) 读取上一步得到的 [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS)，合并互作两端的峰并去重，再用 ChIPseeker 基于 hg38 进行基因注释。启动子区域定义为转录起始位点上下游各 3 kb。本步骤使用的 Bioconductor 包与[差异峰分析](#cancer-differential-peaks)相同。
+[recurrent_genes.R](example/cancer/recurrent_genes.R) 读取上一步得到的 [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS)，筛选 `Interaction > 0.5` 的峰对。脚本合并 `Peak1` 和 `Peak2` 两列并去重，再用 ChIPseeker 基于 hg38 进行基因注释，将转录起始位点上下游各 3 kb 设为启动子区域。本步骤使用 `stringr` 以及[差异峰分析](#cancer-differential-peaks)所需的 Bioconductor 包。
 
 在仓库根目录运行以下命令，读取已提供的互作表。
 
@@ -503,16 +503,16 @@ Rscript --vanilla example/cancer/recurrent_genes.R \
   results_cancer/recurrent_genes.csv
 ```
 
-如果已重新生成互作表，可将输入路径替换为 `results_cancer/recurrent_diff_peaks_interaction.RDS`。输出文件 `recurrent_genes.csv` 仅包含一列 `SYMBOL`，每行一个基因符号，已去重。
+如果已重新生成互作表，可将输入路径替换为 `results_cancer/recurrent_diff_peaks_interaction.RDS`。使用仓库提供的互作表时，筛选后保留 934 行互作记录，去重后得到 551 个峰，对应 213 个不同的基因符号。脚本将基因符号作为字符向量保存至 `results_cancer/recurrent_genes.RDS`，同时写入 `results_cancer/recurrent_genes.csv`，每行一个基因符号，无行名和列名。
 
 #### 复发组互作峰关联基因的词云图
 
-打开 **Word Cloud Analysis** 网页，导入 `recurrent_genes.csv`，或复制 `SYMBOL` 列并去掉表头后粘贴。将基因符号作为词条，生成并导出词云图。该列表中每个基因符号仅出现一次。若要复现原图中的字号差异，还需提供原始基因权重。
+打开 **Word Cloud Analysis** 网页，导入 `recurrent_genes.csv` 或直接粘贴文件内容。将基因符号作为词条，生成并导出词云图。该列表中每个基因符号仅出现一次。若要复现原图中的字号差异，还需提供原始基因权重。
 
 #### 使用 GEPIA2 进行总体生存分析
 
 1. 打开 [GEPIA2 生存分析页面](http://gepia2.cancer-pku.cn/#survival)，选择 **Survival Plots**。
-2. 复制 `recurrent_genes.csv` 中的基因符号，去掉表头后作为一组基因签名输入，并核对 GEPIA2 识别到的基因。
+2. 将 `recurrent_genes.csv` 中的基因符号粘贴到基因签名输入框中。运行分析前，**删除 GEPIA2 无法识别的转录因子（TF）符号**。
 3. 选择 **Overall Survival**，指定乳腺癌队列或亚型，设置高、低表达组的划分阈值，生成并下载 Kaplan–Meier 生存曲线。
 
 CSV 文件提供基因符号。要复现原生存曲线，还需使用与原分析一致的 [GEPIA2 基因签名](https://doi.org/10.1093/nar/gkz430)、患者队列和分组阈值。
