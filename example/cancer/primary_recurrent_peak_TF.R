@@ -112,8 +112,7 @@ for (i in 1:2) {
 
   top <- rank_tfs(peak_tf)
   if (group == "recurrent") {
-    # Retain the historical filename for the recurrent top 20 table.
-    saveRDS(top, file.path(out, "recurrent_top10_tf.RDS"))
+    saveRDS(top, file.path(out, "recurrent_top20_tf.RDS"))
 
     fox_members <- c("FOXN3", "FOXF2", "Foxo1", "Foxo3", "FOXD1",
                      "FOXO6", "FOXA1", "FOXA2", "FOXA3", "Foxf1")

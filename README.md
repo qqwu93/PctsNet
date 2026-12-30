@@ -452,7 +452,7 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
   results_cancer
 ```
 
-The script writes [`recurrent_top10_tf.RDS`](data/cancer/recurrent_top10_tf.RDS) to `results_cancer/`. The table contains the **top 20 TFs associated with recurrent differential peaks**, ranked by `Percentage`. With the supplied data, `Percentage` is `Count` divided by the 154 recurrent differential peaks matched to motifs. For example, FOXN3 has a count of 133 (86.4%).
+The script writes [`recurrent_top20_tf.RDS`](data/cancer/recurrent_top20_tf.RDS) to `results_cancer/`. The table contains the **top 20 TFs associated with recurrent differential peaks**, ranked by `Percentage`. With the supplied data, `Percentage` is `Count` divided by the 154 recurrent differential peaks matched to motifs. For example, FOXN3 has a count of 133 (86.4%).
 
 The script also saves the peak–TF mappings (`peak_TF_primary.RDS` and `peak_TF_recurrent.RDS`) and a bar plot for each group. If `peak_anno_primary.RDS` or `peak_anno_recurrent.RDS` is present in the output directory, it also saves the corresponding annotated peak–TF table.
 

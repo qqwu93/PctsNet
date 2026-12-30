@@ -456,7 +456,7 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
   results_cancer
 ```
 
-脚本在 `results_cancer/` 下生成 [`recurrent_top10_tf.RDS`](data/cancer/recurrent_top10_tf.RDS)，按比例（`Percentage`）从高到低列出**与复发组差异峰关联的前 20 个 TF**。在示例数据中，复发组有 154 个差异峰匹配到 motif，`Percentage` 为计数（`Count`）除以 154。例如，FOXN3 的计数为 133，占 86.4%。
+脚本在 `results_cancer/` 下生成 [`recurrent_top20_tf.RDS`](data/cancer/recurrent_top20_tf.RDS)，按比例（`Percentage`）从高到低列出**与复发组差异峰关联的前 20 个 TF**。在示例数据中，复发组有 154 个差异峰匹配到 motif，`Percentage` 为计数（`Count`）除以 154。例如，FOXN3 的计数为 133，占 86.4%。
 
 脚本还保存两组峰与 TF 的对应关系（`peak_TF_primary.RDS` 和 `peak_TF_recurrent.RDS`）及各组的柱状图。如果输出目录中有 `peak_anno_primary.RDS` 或 `peak_anno_recurrent.RDS`，脚本也会保存对应组的峰与 TF 注释表。
 
