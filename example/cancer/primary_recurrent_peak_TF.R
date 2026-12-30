@@ -51,13 +51,13 @@ rank_tfs <- function(peaks) {
   tf_df$Percentage <- tf_df$Count / nrow(peaks)
   labels <- as.character(tf_df$TF)
   idx <- order(-tf_df$Percentage, tolower(labels), labels, method = "radix")
-  top <- head(tf_df[idx, ], 20L)
-  selected <- gsub('"', '', as.character(top$TF), fixed = TRUE)
+  top20_tf <- head(tf_df[idx, ], 20L)
+  selected <- gsub('"', '', as.character(top20_tf$TF), fixed = TRUE)
   if (length(selected) != 20L || anyDuplicated(selected) ||
       !all(selected %in% unlist(peaks$TF, use.names = FALSE))) {
     stop("Could not recover 20 distinct Figure 4g TF labels from these inputs.")
   }
-  top
+  top20_tf
 }
 
 plot_tfs <- function(top, group) {
@@ -110,9 +110,11 @@ for (i in 1:2) {
     message(group, " ", tf, ": ", count, "/", nrow(peak_tf), " matched peaks")
   }
 
-  top <- rank_tfs(peak_tf)
+  top20_tf <- rank_tfs(peak_tf)
   if (group == "recurrent") {
-    saveRDS(top, file.path(out, "recurrent_top20_tf.RDS"))
+    tf_path <- file.path(out, "recurrent_top20_tf.RDS")
+    saveRDS(top20_tf, tf_path)
+    message("Saved the recurrent TF table for recurrent_genes.R to ", tf_path)
 
     fox_members <- c("FOXN3", "FOXF2", "Foxo1", "Foxo3", "FOXD1",
                      "FOXO6", "FOXA1", "FOXA2", "FOXA3", "Foxf1")
@@ -123,8 +125,8 @@ for (i in 1:2) {
     core_peaks <- peak_tf[peak_tf$FOX_count == length(fox_members), , drop = FALSE]
     message(nrow(core_peaks), " recurrent peaks match all ", length(fox_members), " FOX factors.")
   }
-  plot_tfs(top, group)
-  labels <- gsub('"', '', as.character(top$TF), fixed = TRUE)
+  plot_tfs(top20_tf, group)
+  labels <- gsub('"', '', as.character(top20_tf$TF), fixed = TRUE)
   edges <- data.frame(Source = "Difference Peaks", Target = labels)
   write.table(edges, file.path(out, paste0(group, "_top20_TF.tsv")),
               sep = "\t", row.names = FALSE, quote = FALSE)

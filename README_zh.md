@@ -497,7 +497,9 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 
 ### 复发组互作峰关联的基因
 
-[recurrent_genes.R](example/cancer/recurrent_genes.R) 读取上一步得到的 [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS)，筛选 `Interaction > 0.5` 的峰对。脚本合并 `Peak1` 和 `Peak2` 两列并去重，再用 ChIPseeker 基于 hg38 进行基因注释，将转录起始位点上下游各 3 kb 设为启动子区域。本步骤使用 `stringr` 以及[差异峰分析](#cancer-differential-peaks)所需的 Bioconductor 包。
+[recurrent_genes.R](example/cancer/recurrent_genes.R) 读取上一步 [primary_recurrent_peak_TF.R](example/cancer/primary_recurrent_peak_TF.R) 生成的两份文件。脚本用 [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) 确定互作峰关联的基因，用 [recurrent_top20_tf.RDS](data/cancer/recurrent_top20_tf.RDS) 为匹配到的 TF 设置词云权重。
+
+脚本筛选 `Interaction > 0.5` 的峰对，合并 `Peak1` 和 `Peak2` 两列并去重，再用 ChIPseeker 基于 hg38 进行基因注释，将转录起始位点上下游各 3 kb 设为启动子区域。本步骤使用 `stringr` 以及[差异峰分析](#cancer-differential-peaks)所需的 Bioconductor 包。
 
 在仓库根目录运行以下命令，读取仓库提供的互作表和 TF 表。绘制词云需要 R 包 `wordcloud` 和 `RColorBrewer`。
 
@@ -508,11 +510,11 @@ Rscript --vanilla example/cancer/recurrent_genes.R \
   data/cancer/recurrent_top20_tf.RDS
 ```
 
-如果已重新生成互作表，可将输入路径替换为 `results_cancer/recurrent_diff_peaks_interaction.RDS`。使用仓库提供的互作表时，筛选后保留 934 行互作记录，去重后得到 551 个峰，对应 213 个不同的基因符号。脚本将基因符号作为字符向量保存至 `results_cancer/recurrent_genes.RDS`，同时写入 `results_cancer/recurrent_genes.csv`，每行一个基因符号，无行名和列名。
+第一和第三个参数是输入文件。若已在[上一步](#cancer-peak-tf)生成其中任一文件，可将对应路径改为 `results_cancer/` 下的同名文件。第二个参数指定输出文件 `results_cancer/recurrent_genes.csv`，每行一个基因符号，无行名和列名。
+
+使用仓库提供的互作表时，筛选后保留 934 行互作记录，去重后得到 551 个峰，对应 213 个不同的基因符号。脚本也将基因符号作为字符向量保存至 `results_cancer/recurrent_genes.RDS`。
 
 #### 复发组互作峰关联基因的词云图
-
-脚本将基因符号与 [`recurrent_top20_tf.RDS`](data/cancer/recurrent_top20_tf.RDS) 中的 TF 名称匹配。若使用上一步生成的 TF 表，将第三个参数改为 `results_cancer/recurrent_top20_tf.RDS`。
 
 匹配到的基因使用 TF 表中的 `Count` 作为词云权重。示例数据中只有 FOXA1 匹配，权重为 125。其余基因的显示权重从 20 到 50 之间随机抽取整数。每次运行的随机权重和词云布局可能不同。
 
