@@ -397,7 +397,7 @@ Each bar represents one cluster and sums to 100%. The colored segments show the 
 
 ### Differential chromatin accessibility in cluster 5
 
-[differ_peaks.R](example/cancer/differ_peaks.R) selects cluster 5 and sums ATAC counts for each peak within each sample. It uses edgeR to compare three recurrent tumor samples (RT1–RT3) with three primary tumor samples (PT1–PT3). ChIPseeker annotates the two sets of enriched peaks separately using hg38 and a promoter window of 3 kb on either side of the transcription start site (TSS).
+[differ_peaks.R](example/cancer/differ_peaks.R) selects cluster 5 and sums ATAC counts for each peak within each sample. It uses edgeR to compare three recurrent tumor samples (RT1–RT3) with three primary tumor samples (PT1–PT3).
 
 <details>
 <summary>Install the additional Bioconductor packages for this step</summary>
