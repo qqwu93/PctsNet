@@ -322,7 +322,7 @@ Both scripts use the 1,000 bp matching tolerance and write to `results_gm12878/f
 | [`figure_odd.R`](example/GM12878/figure_odd.R) | Three panels of PCHi-C support odds ratios by Pearson score | `odds_by_distance.tsv` |
 | [`figure_fraction.R`](example/GM12878/figure_fraction.R) | Four panels of the fraction of reference contacts recovered by PCHi-C score | `fraction_by_distance.tsv` |
 
-Within each distance bin, the odds ratio compares positive predictions in a score group with the remaining eligible pairs outside the positive network. Each pair is counted once. A 0.5 correction is applied to each cell for the odds ratio and its 95% Wald interval. Coverage divides recovered contacts by all eligible reference contacts in the same distance and PCHi-C score group. An unsupported pair remains unconfirmed because PCHi-C coverage is incomplete.
+Within each distance bin, the odds ratio compares positive predictions in a score group with the remaining eligible pairs outside the positive network. Each pair is counted once.
 
 The example above uses PCHi-C as the experimental reference. For [GM12878 RNAPII ChIA-PET data](data/GM12878/CHIA-PET/GSM1872887_GM12878_RNAPII_PET_clusters.txt), adapt the input parser and score bins to ChIA-PET, then follow the same steps to match peak pairs, calculate enrichment and coverage, and plot the results.
 
