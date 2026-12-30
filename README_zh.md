@@ -8,14 +8,7 @@ PctsNet 使用单细胞 ATAC-seq 数据进行细胞聚类，为每个预测簇�
 
 [查看流程图原件（TIFF）](workflow.tif)
 
-| 示例 | 输入 | 目的 |
-|---|---|---|
-| [cell_line 细胞系](#cell-line) | [计数矩阵](data/cell_line/count_matrix.RDS)和[细胞标签](data/cell_line/metadata.tsv) | 构建峰特征、聚类及预测互作网络 |
-| [GM12878](#gm12878) | [预测峰对](data/GM12878/pairs_1.csv.gz)和 [PCHi-C 参考数据](data/GM12878/PCHIC) | 使用 R 评估已有网络 |
-| [他莫昔芬耐药乳腺癌 · 图 4](#cancer) | [过滤后的 ATAC 矩阵、细胞嵌入、聚类标签和 motif 注释](data/cancer) | UMAP 图、[各簇的样本组成](#cancer-composition)、[第 5 簇的差异可及性分析](#cancer-differential-peaks)、[差异峰关联的转录因子](#cancer-peak-tf)、[词云与生存分析](#cancer-recurrent-genes) |
-| [PBMC 10K · 图 5](#pbmc-10k) | [RNA 计数矩阵、细胞嵌入、聚类标签、标记基因和坐标](data/pbmc_10k) | 查看 UMAP 图、[点图](#pbmc-dotplot)、[差异表达热图](#pbmc-heatmap)、[GO 富集热图](#pbmc-go)、[细胞轨迹与拟时序图](#pbmc-trajectory)、[GeneSwitches 分析](#pbmc-geneswitches)、[SCENIC 分析](#pbmc-scenic)、[调控子特异性图](#pbmc-rss)和 [CellOracle 模拟敲除](#pbmc-celloracle) |
-
-各示例相互独立。如果只需评估预测互作，可直接阅读 [GM12878 示例](#gm12878)。
+[细胞系](#cell-line) · [GM12878](#gm12878) · [他莫昔芬耐药乳腺癌（图 4）](#cancer) · [PBMC 10K（图 5）](#pbmc-10k)
 
 <a name="preprocessing"></a>
 

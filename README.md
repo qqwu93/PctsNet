@@ -8,14 +8,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts cell type-spe
 
 [Original workflow figure (TIFF)](workflow.tif)
 
-| Example | Starting point | Goal |
-|---|---|---|
-| [Cell lines](#cell-line) | [Count matrix](data/cell_line/count_matrix.RDS) and [metadata](data/cell_line/metadata.tsv) | Prepare peak features, cluster cells and predict networks |
-| [GM12878](#gm12878) | [Predicted pairs](data/GM12878/pairs_1.csv.gz) and [PCHi-C data](data/GM12878/PCHIC) | Evaluate an existing network using R |
-| [Tamoxifen-resistant breast cancer · Figure 4](#cancer) | [Filtered ATAC matrix, cell embeddings, cluster labels and motif annotations](data/cancer) | UMAP, [sample composition](#cancer-composition), [differential accessibility in cluster 5](#cancer-differential-peaks), [TFs associated with differential peaks](#cancer-peak-tf), [word cloud and survival analysis](#cancer-recurrent-genes) |
-| [PBMC 10K · Figure 5](#pbmc-10k) | [RNA matrix, embeddings, labels, markers and coordinates](data/pbmc_10k) | UMAP, [dot plot](#pbmc-dotplot), [differential expression](#pbmc-heatmap), [GO enrichment](#pbmc-go), [trajectory and pseudotime](#pbmc-trajectory), [GeneSwitches](#pbmc-geneswitches), [SCENIC](#pbmc-scenic), [regulon specificity](#pbmc-rss) and [CellOracle knockouts](#pbmc-celloracle) |
-
-The examples are independent. For the PCHi-C comparison, skip directly to [GM12878](#gm12878).
+[Cell lines](#cell-line) · [GM12878](#gm12878) · [Breast cancer (Figure 4)](#cancer) · [PBMC 10K (Figure 5)](#pbmc-10k)
 
 <a name="preprocessing"></a>
 
