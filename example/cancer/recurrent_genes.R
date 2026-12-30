@@ -82,7 +82,7 @@ saveRDS(recurrent_genes_df, file.path(out_dir, "recurrent_genes_df.RDS"))
 write.csv(recurrent_genes_df, file.path(out_dir, "recurrent_genes_df.csv"),
           row.names = FALSE, quote = FALSE)
 
-pdf(file.path(out_dir, "recurrent_genes_wordcloud.pdf"), width = 10, height = 6)
+pdf(file.path(out_dir, "recurrent_genes_wordcloud.pdf"), width = 10, height = 5)
 palette <- colorRampPalette(brewer.pal(8, "Dark2"))(40)
 tryCatch(
   wordcloud(
@@ -91,9 +91,10 @@ tryCatch(
     min.freq = 1,
     max.words = 200,
     random.order = FALSE,
-    rot.per = 0.1,
+    rot.per = 0,
     colors = palette,
-    random.color = TRUE
+    random.color = TRUE,
+    fixed.asp = FALSE
   ),
   finally = dev.off()
 )
