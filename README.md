@@ -86,7 +86,6 @@ pctsnet-ppi --work-dir . --string-dir ../data/STRING_database
 
 [stringdata_filter.R](pctsnet_preprocess/stringdata_filter.R) filters the [human STRING v12.0 interaction table](data/STRING_database) to pairs of candidate TFs with `experimental > 0`. It excludes pairs with an unmapped protein ID and writes the retained interactions to `protein_protein.txt`.
 
-The cell-line example includes the [motif–TF mappings](data/cell_line/motif_TF_predict.RDS) and the [TF interaction network](data/cell_line/protein_protein.txt).
 
 ### 6. Link peaks to TFs and build 16-dimensional peak embeddings
 
