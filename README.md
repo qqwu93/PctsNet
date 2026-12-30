@@ -560,7 +560,6 @@ Rscript --vanilla example/pbmc_10k/dotplot.R \
 
 <a href="example/pbmc_10k/differential_expression.pdf"><img src="example/pbmc_10k/differential_expression.png" alt="Heatmap of 30 marker genes across PBMC clusters 0, 3 and 5" width="900"></a>
 
-Each column represents one cell. For each cluster, `FindAllMarkers()` compares its cells with the other two clusters. The heatmap shows the first ten positive markers per cluster with `avg_log2FC > 1`, in the order returned by Seurat.
 
 **The heatmap and trajectory use the labels in [cluster.RDS](data/pbmc_10k/cluster.RDS).** The UMAP and dot plot use a different grouping in `clusters.csv`. Export the heatmap labels in RNA column order for the CSV input of the differential expression script.
 
