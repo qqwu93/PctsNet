@@ -190,7 +190,7 @@ For each cluster, `stages/windows/` contains the feature matrices in `<id>_windo
 
 ### 12. Predict a peak interaction network for each cluster
 
-[peak_embedding_GCN_per_type.py](pctsnet_preprocess/peak_embedding_GCN_per_type.py) trains one VGAE per predicted cluster. All eligible windows within that cluster share the same model.
+[peak_embedding_GCN_per_type.py](pctsnet_preprocess/peak_embedding_GCN_per_type.py) trains one VGAE per predicted cluster. 
 
 ```bash
 pctsnet-peaks --data-dir stages/windows --output-dir stages/networks \
