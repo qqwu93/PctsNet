@@ -467,7 +467,6 @@ When supplied with the primary and recurrent prediction networks, `primary_recur
 | Primary | `cluster_PT.RDS` | [primary_diff_peaks_interaction.RDS](data/cancer/primary_diff_peaks_interaction.RDS) |
 | Recurrent | `cluster_RT.RDS` | [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) |
 
-The script retains pairs with `Interaction > 0.2` and at least one endpoint among the group's motif-matched differential peaks.
 
 <details>
 <summary>Regenerate both RDS outputs from the original networks</summary>
