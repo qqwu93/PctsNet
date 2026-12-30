@@ -205,7 +205,6 @@ Each `stages/networks/pairs_<id>.csv.gz` file contains one network. The interact
 | `pearson` | Mean Pearson correlation, or `NA` if any contributing correlation is undefined |
 | `n_windows` | Number of windows containing the pair |
 
-Steps 13–14 use this file format to [compare a GM12878 network with PCHi-C and plot the results](#gm12878).
 
 ## Install and verify
 
