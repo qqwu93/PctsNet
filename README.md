@@ -372,7 +372,7 @@ Rscript --vanilla example/cancer/umap.R \
 
 The script automatically joins and verifies `atac_filter.RDS.001` through `.004`. Keep the rows of both CSV files in the same order as the columns of the ATAC matrix.
 
-[Original Figure 4 UMAP panel (PDF)](example/cancer/TT_pre_label.pdf) ·
+[Original Figure 4 UMAP panel (PDF)](example/cancer/TT_pre_label.pdf) 
 
 <a href="example/cancer/TT_pre_label.pdf"><img src="example/cancer/TT_pre_label.png" alt="UMAP of predicted cell clusters in tamoxifen-resistant breast cancer" width="480"></a>
 
