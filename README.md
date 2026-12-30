@@ -503,7 +503,7 @@ Rscript --vanilla example/cancer/recurrent_genes.R \
   results_cancer/recurrent_genes.csv
 ```
 
-The first two arguments specify the RDS inputs. If you generated either file in the [preceding step](#cancer-peak-tf), use its path in `results_cancer/`. The third argument specifies the **output CSV**. The script writes one unique gene symbol per line to `results_cancer/recurrent_genes.csv` without a header and saves the word cloud as `results_cancer/recurrent_genes_wordcloud.pdf`.
+The first two arguments specify the RDS inputs. The third argument specifies the **output CSV**. The script writes one unique gene symbol per line to `results_cancer/recurrent_genes.csv` without a header and saves the word cloud as `results_cancer/recurrent_genes_wordcloud.pdf`.
 
 <a href="example/cancer/recurrent_genes_wordcloud.pdf"><img src="example/cancer/recurrent_genes_wordcloud.png" alt="Word cloud of genes associated with interacting peaks in recurrent tumors, with FOXA1 at the center" width="720"></a>
 
