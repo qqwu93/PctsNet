@@ -148,7 +148,6 @@ With `--device auto`, the program uses a CUDA GPU when available and the CPU oth
 | `cell_metrics.json` | Cluster count, settings and evaluation metrics including ARI, AMI and NMI |
 | `cell_training.csv` | Total loss and individual loss terms by epoch |
 
-Steps 9 and 10 both use the cell embeddings and predicted cluster assignments. The UMAP coordinates are used only for visualization.
 
 ### 9. Visualize cell clusters with UMAP
 
