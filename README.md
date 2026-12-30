@@ -2,7 +2,7 @@
 
 [中文说明](README_zh.md) · [PCHi-C figures](#pchic-figures) · [Package versions](PACKAGE_VERSIONS.md) · [Preprocessing](#preprocessing) · [Installation](#install-and-verify) · [Earlier scripts](https://github.com/qqwu93/PctsNet/tree/e897e3145dbedd50935ede80df8646fc6ee289ac)
 
-PctsNet clusters cells from single-cell ATAC-seq data and predicts cell type-specific cis-regulatory networks for each cluster.
+PctsNet clusters cells from single-cell ATAC-seq data and predicts cell type-specific cis-regulatory networks.
 
 ![PctsNet workflow from scATAC-seq data and transcription factor interactions to cell clusters and peak interaction networks](workflow.png)
 
@@ -12,7 +12,7 @@ PctsNet clusters cells from single-cell ATAC-seq data and predicts cell type-spe
 
 <a name="preprocessing"></a>
 
-## From a count matrix to cluster-specific peak interaction networks
+## From a count matrix to cell type-specific cis-regulatory networks
 
 Preprocessing requires [PctsNet](#install-and-verify), bedtools, HOMER with hg19, and MEME Suite. Run the steps in a single Bash session, starting at the repository root.
 
