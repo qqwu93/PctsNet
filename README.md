@@ -307,7 +307,6 @@ For a GM12878 network from step 12, set `NETWORK` to the corresponding `stages/n
 | `background_by_distance.tsv` | Support counts for other same-chromosome pairs of eligible peaks, grouped by distance |
 | `fraction_summary.tsv` | [`fraction2.R`](example/GM12878/fraction2.R) reports the fraction of eligible PCHi-C contacts recovered by the network |
 
-The default background counts are sufficient for plotting. Adding `--all-pairs` to `odd2.R` also saves individual background pairs and can require substantial memory.
 
 ### 14. Plot enrichment and coverage by genomic distance
 
