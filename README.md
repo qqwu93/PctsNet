@@ -488,7 +488,7 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 
 ### Genes associated with interacting peaks in recurrent tumors
 
-[recurrent_genes.R](example/cancer/recurrent_genes.R) reads [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) from the preceding step. It combines both ends of each interaction, removes duplicate peaks and annotates them with ChIPseeker using hg38 and a promoter window of ±3 kb around the transcription start site. It uses the same Bioconductor packages as the [differential peak analysis](#cancer-differential-peaks).
+[recurrent_genes.R](example/cancer/recurrent_genes.R) reads [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) from the preceding step. It combines both ends of each interaction, removes duplicate peaks and annotates them with ChIPseeker. It uses the same Bioconductor packages as the [differential peak analysis](#cancer-differential-peaks).
 
 Run from the repository root with the supplied interaction table.
 
