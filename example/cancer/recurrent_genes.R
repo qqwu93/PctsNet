@@ -2,12 +2,20 @@
 # Figure 4. Annotate strong recurrent peak interactions and draw the gene word cloud.
 args <- commandArgs(trailingOnly = TRUE)
 if (!length(args) %in% 1:3) {
-  stop("Usage: Rscript recurrent_genes.R RECURRENT_INTERACTIONS_RDS [OUTPUT_CSV [RECURRENT_TOP20_TF_RDS]]",
+  stop("Usage: Rscript recurrent_genes.R RECURRENT_INTERACTIONS_RDS [RECURRENT_TOP20_TF_RDS] [OUTPUT_CSV]",
        call. = FALSE)
 }
-output <- if (length(args) >= 2L) args[2L] else "recurrent_genes.csv"
+tf_path <- "data/cancer/recurrent_top20_tf.RDS"
+output <- "recurrent_genes.csv"
+if (length(args) >= 2L && grepl("\\.csv$", args[2L], ignore.case = TRUE)) {
+  # Accept the earlier argument order, with the output CSV second.
+  output <- args[2L]
+  if (length(args) == 3L) tf_path <- args[3L]
+} else {
+  if (length(args) >= 2L) tf_path <- args[2L]
+  if (length(args) == 3L) output <- args[3L]
+}
 if (!grepl("\\.csv$", output, ignore.case = TRUE)) stop("Expected a CSV output path.")
-tf_path <- if (length(args) == 3L) args[3L] else "data/cancer/recurrent_top20_tf.RDS"
 recurrent_top20_tf <- readRDS(tf_path)
 if (!is.data.frame(recurrent_top20_tf) ||
     !all(c("TF", "Count") %in% names(recurrent_top20_tf)) ||

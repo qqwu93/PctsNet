@@ -497,7 +497,7 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 
 ### 复发组互作峰关联的基因
 
-[recurrent_genes.R](example/cancer/recurrent_genes.R) 读取上一步 [primary_recurrent_peak_TF.R](example/cancer/primary_recurrent_peak_TF.R) 生成的两份文件。脚本用 [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) 确定互作峰关联的基因，用 [recurrent_top20_tf.RDS](data/cancer/recurrent_top20_tf.RDS) 为匹配到的 TF 设置词云权重。
+[recurrent_genes.R](example/cancer/recurrent_genes.R) 读取上一步 [primary_recurrent_peak_TF.R](example/cancer/primary_recurrent_peak_TF.R) 生成的两份**输入文件**。脚本用 [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) 确定互作峰关联的基因，用 [recurrent_top20_tf.RDS](data/cancer/recurrent_top20_tf.RDS) 为匹配到的 TF 设置词云权重。
 
 脚本筛选 `Interaction > 0.5` 的峰对，合并 `Peak1` 和 `Peak2` 两列并去重，再用 ChIPseeker 基于 hg38 进行基因注释，将转录起始位点上下游各 3 kb 设为启动子区域。本步骤使用 `stringr` 以及[差异峰分析](#cancer-differential-peaks)所需的 Bioconductor 包。
 
@@ -506,11 +506,11 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 ```bash
 Rscript --vanilla example/cancer/recurrent_genes.R \
   data/cancer/recurrent_diff_peaks_interaction.RDS \
-  results_cancer/recurrent_genes.csv \
-  data/cancer/recurrent_top20_tf.RDS
+  data/cancer/recurrent_top20_tf.RDS \
+  results_cancer/recurrent_genes.csv
 ```
 
-第一和第三个参数是输入文件。若已在[上一步](#cancer-peak-tf)生成其中任一文件，可将对应路径改为 `results_cancer/` 下的同名文件。第二个参数指定输出文件 `results_cancer/recurrent_genes.csv`，每行一个基因符号，无行名和列名。
+前两个参数指定 RDS 输入文件。若已在[上一步](#cancer-peak-tf)生成其中任一文件，可将对应路径改为 `results_cancer/` 下的同名文件。第三个参数指定 **CSV 输出文件** `results_cancer/recurrent_genes.csv`，每行一个基因符号，无行名和列名。
 
 使用仓库提供的互作表时，筛选后保留 934 行互作记录，去重后得到 551 个峰，对应 213 个不同的基因符号。脚本也将基因符号作为字符向量保存至 `results_cancer/recurrent_genes.RDS`。
 

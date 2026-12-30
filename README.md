@@ -492,18 +492,18 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 
 ### Word cloud representation of genes associated with interacting peaks
 
-[recurrent_genes.R](example/cancer/recurrent_genes.R) reads two files from [primary_recurrent_peak_TF.R](example/cancer/primary_recurrent_peak_TF.R). It uses [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) to identify genes associated with interacting peaks and [recurrent_top20_tf.RDS](data/cancer/recurrent_top20_tf.RDS) to assign word cloud weights to matching TFs.
+[recurrent_genes.R](example/cancer/recurrent_genes.R) takes two **input files** from [primary_recurrent_peak_TF.R](example/cancer/primary_recurrent_peak_TF.R). It reads [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) to identify genes associated with interacting peaks and [recurrent_top20_tf.RDS](data/cancer/recurrent_top20_tf.RDS) to assign word cloud weights to matching TFs.
 
 Run from the repository root with the supplied interaction and TF tables. The word cloud requires the R packages `wordcloud` and `RColorBrewer`.
 
 ```bash
 Rscript --vanilla example/cancer/recurrent_genes.R \
   data/cancer/recurrent_diff_peaks_interaction.RDS \
-  results_cancer/recurrent_genes.csv \
-  data/cancer/recurrent_top20_tf.RDS
+  data/cancer/recurrent_top20_tf.RDS \
+  results_cancer/recurrent_genes.csv
 ```
 
-The first and third arguments are inputs. If you generated either RDS file in the [preceding step](#cancer-peak-tf), use its path in `results_cancer/`. The second argument specifies the output CSV. The script writes one unique gene symbol per line to `results_cancer/recurrent_genes.csv` without a header and saves the word cloud as `results_cancer/recurrent_genes_wordcloud.pdf`.
+The first two arguments specify the RDS inputs. If you generated either file in the [preceding step](#cancer-peak-tf), use its path in `results_cancer/`. The third argument specifies the **output CSV**. The script writes one unique gene symbol per line to `results_cancer/recurrent_genes.csv` without a header and saves the word cloud as `results_cancer/recurrent_genes_wordcloud.pdf`.
 
 <a href="example/cancer/recurrent_genes_wordcloud.pdf"><img src="example/cancer/recurrent_genes_wordcloud.png" alt="Word cloud of genes associated with interacting peaks in recurrent tumors, with FOXA1 at the center" width="720"></a>
 
