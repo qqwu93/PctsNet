@@ -441,7 +441,7 @@ The script writes three PDFs and two RDS tables to `results_cancer/`. Each table
 
 [primary_recurrent_peak_TF.R](example/cancer/primary_recurrent_peak_TF.R) uses the two differential peak sets from the preceding step and two files from the earlier [preprocessing workflow](#preprocessing) for the breast cancer dataset. [peak_motif_have.RDS](data/cancer/peak_motif_have.RDS) lists the motifs detected in each peak by FIMO. [motif_TF_predict.RDS](data/cancer/motif_TF_predict.RDS) maps motifs to candidate transcription factors (TFs) using Tomtom matches to JASPAR.
 
-Run from the repository root using the supplied peak tables.
+Run from the repository root using the supplied peak tables. The bar plots require `ggplot2` and `scales`.
 
 ```bash
 Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
@@ -452,7 +452,11 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
   results_cancer
 ```
 
-The script exports the two top 20 TF lists used in Figure 4g to `results_cancer/`. We drew the two networks manually in Cytoscape using the corresponding lists. To import either TSV as a network, select `Source` and `Target` as the two node columns.
+The script writes [`recurrent_top10_tf.RDS`](data/cancer/recurrent_top10_tf.RDS) to `results_cancer/`. The table contains the **top 20 TFs associated with recurrent differential peaks**, ranked by `Percentage`. With the supplied data, `Percentage` is `Count` divided by the 154 recurrent differential peaks matched to motifs. For example, FOXN3 has a count of 133 (86.4%).
+
+The script also saves the peak–TF mappings (`peak_TF_primary.RDS` and `peak_TF_recurrent.RDS`) and a bar plot for each group. If `peak_anno_primary.RDS` or `peak_anno_recurrent.RDS` is present in the output directory, it also saves the corresponding annotated peak–TF table.
+
+We drew the two networks in Figure 4g manually in Cytoscape using the top 20 TF lists below. To import either TSV as a network, select `Source` and `Target` as the two node columns.
 
 | Primary-enriched peaks · `primary_top20_TF.tsv` | Recurrent-enriched peaks · `recurrent_top20_TF.tsv` |
 |:---:|:---:|

@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Reproduce the two TF label sets used in the Cytoscape panels of Figure 4g.
+# Figure 4g. Match differential peaks to TFs and export the two ranked TF lists.
 args <- commandArgs(trailingOnly = TRUE)
 if (!length(args) %in% c(5L, 7L)) {
   stop(paste("Usage: Rscript primary_recurrent_peak_TF.R PRIMARY_PEAKS_RDS",
@@ -7,6 +7,7 @@ if (!length(args) %in% c(5L, 7L)) {
              "[CLUSTER_PT_RDS CLUSTER_RT_RDS]"), call. = FALSE)
 }
 
+suppressPackageStartupMessages(library(ggplot2))
 motif_TF_predict <- readRDS(args[3L])
 peak_motif_have <- readRDS(args[4L])
 out <- args[5L]
@@ -23,24 +24,53 @@ if (!is.data.frame(peak_motif_have) ||
 motif_TF_predict <- lapply(motif_TF_predict, unique)
 if (!dir.exists(out) && !dir.create(out, recursive = TRUE)) stop("Cannot create ", out)
 
-figure_labels <- function(motifs) {
-  by_peak <- lapply(motifs, function(ids) {
+match_tfs <- function(peaks) {
+  by_peak <- lapply(peaks$motifs, function(ids) {
     tfs <- unlist(motif_TF_predict[as.character(ids)], use.names = FALSE)
     unique(tfs[!is.na(tfs) & nzchar(tfs)])
   })
+  peaks$TF <- I(by_peak)
+  peaks
+}
 
-  # Preserve the original Figure 4g script's list-to-text conversion and
-  # ordering to reproduce its labels. Export only the labels for Cytoscape.
-  tokens <- unlist(strsplit(as.character(I(by_peak)), ",\\s*"), use.names = FALSE)
-  counts <- table(tokens)
-  labels <- names(counts)
-  idx <- order(-as.integer(counts), tolower(labels), labels, method = "radix")
-  selected <- gsub('"', '', head(labels[idx], 20L), fixed = TRUE)
+annotate_tfs <- function(peaks, path) {
+  annotation <- readRDS(path)
+  ids <- paste0(annotation$seqnames, ":", annotation$start, "-", annotation$end)
+  rows <- match(peaks$combined, ids)
+  if (anyNA(rows) || anyDuplicated(ids)) stop("Inconsistent peak annotations in ", path)
+  fields <- c("annotation", "geneChr", "geneStart", "geneEnd", "geneId",
+              "transcriptId", "distanceToTSS", "ENSEMBL", "SYMBOL", "GENENAME")
+  cbind(peaks, annotation[rows, fields, drop = FALSE])
+}
+
+rank_tfs <- function(peaks) {
+  # Use the original Figure 4g counting rule and resolve ties consistently across locales.
+  tokens <- unlist(strsplit(as.character(peaks$TF), ",\\s*"), use.names = FALSE)
+  tf_df <- as.data.frame(table(tokens))
+  names(tf_df) <- c("TF", "Count")
+  tf_df$Percentage <- tf_df$Count / nrow(peaks)
+  labels <- as.character(tf_df$TF)
+  idx <- order(-tf_df$Percentage, tolower(labels), labels, method = "radix")
+  top <- head(tf_df[idx, ], 20L)
+  selected <- gsub('"', '', as.character(top$TF), fixed = TRUE)
   if (length(selected) != 20L || anyDuplicated(selected) ||
-      !all(selected %in% unlist(by_peak, use.names = FALSE))) {
+      !all(selected %in% unlist(peaks$TF, use.names = FALSE))) {
     stop("Could not recover 20 distinct Figure 4g TF labels from these inputs.")
   }
-  selected
+  top
+}
+
+plot_tfs <- function(top, group) {
+  p <- ggplot(top, aes(x = reorder(TF, -Percentage), y = Percentage)) +
+    geom_col(fill = "steelblue", width = 0.7) +
+    geom_text(aes(label = scales::percent(Percentage, accuracy = 0.1)), size = 3.5) +
+    scale_y_continuous(labels = scales::percent) +
+    labs(title = paste("Top 20 TFs in", group, "differential peaks"),
+         x = "Transcription factor (TF)", y = "Proportion of peaks (%)") +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  ggsave(file.path(out, paste0("probability_TF_in_", group, ".pdf")),
+         plot = p, width = 10, height = 6)
 }
 
 # The original peak-pair tables come from the PT and RT prediction networks.
@@ -66,7 +96,36 @@ for (i in 1:2) {
   peaks <- rownames(readRDS(args[i]))
   matched <- which(peak_motif_have$combined %in% peaks)
   if (!length(matched)) stop("No matching peak coordinates for ", group)
-  labels <- figure_labels(peak_motif_have$motifs[matched])
+  peak_tf <- match_tfs(peak_motif_have[matched, , drop = FALSE])
+  saveRDS(peak_tf, file.path(out, paste0("peak_TF_", group, ".RDS")))
+  annotation_path <- file.path(out, paste0("peak_anno_", group, ".RDS"))
+  if (file.exists(annotation_path)) {
+    peak_tf <- annotate_tfs(peak_tf, annotation_path)
+    saveRDS(peak_tf, file.path(out, paste0("peak_TF_annotation_", group, ".RDS")))
+  }
+
+  tf_text <- as.character(peak_tf$TF)
+  for (tf in c("FOXA1", "Jun")) {
+    count <- sum(grepl(tf, tf_text))
+    message(group, " ", tf, ": ", count, "/", nrow(peak_tf), " matched peaks")
+  }
+
+  top <- rank_tfs(peak_tf)
+  if (group == "recurrent") {
+    # Retain the historical filename for the recurrent top 20 table.
+    saveRDS(top, file.path(out, "recurrent_top10_tf.RDS"))
+
+    fox_members <- c("FOXN3", "FOXF2", "Foxo1", "Foxo3", "FOXD1",
+                     "FOXO6", "FOXA1", "FOXA2", "FOXA3", "Foxf1")
+    fox_matrix <- sapply(fox_members, function(fox) {
+      grepl(paste0("\\b", fox, "\\b"), tf_text, ignore.case = TRUE, perl = TRUE)
+    })
+    peak_tf$FOX_count <- rowSums(fox_matrix)
+    core_peaks <- peak_tf[peak_tf$FOX_count == length(fox_members), , drop = FALSE]
+    message(nrow(core_peaks), " recurrent peaks match all ", length(fox_members), " FOX factors.")
+  }
+  plot_tfs(top, group)
+  labels <- gsub('"', '', as.character(top$TF), fixed = TRUE)
   edges <- data.frame(Source = "Difference Peaks", Target = labels)
   write.table(edges, file.path(out, paste0(group, "_top20_TF.tsv")),
               sep = "\t", row.names = FALSE, quote = FALSE)
@@ -74,7 +133,7 @@ for (i in 1:2) {
           " peaks matched, ", nrow(edges), " TF labels exported.")
 
   if (length(args) == 7L) {
-    pairs <- filter_network(args[5L + i], peak_motif_have$combined[matched])
+    pairs <- filter_network(args[5L + i], peak_tf$combined)
     saveRDS(pairs, file.path(out, paste0(group, "_diff_peaks_interaction.RDS")))
   }
 }

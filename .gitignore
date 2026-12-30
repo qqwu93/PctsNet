@@ -15,6 +15,7 @@ results_*/
 !/data/cancer/cluster5_recurrent_peaks.RDS
 !/data/cancer/motif_TF_predict.RDS
 !/data/cancer/peak_motif_have.RDS
+!/data/cancer/recurrent_top10_tf.RDS
 !/data/cancer/primary_diff_peaks_interaction.RDS
 !/data/cancer/recurrent_diff_peaks_interaction.RDS
 !/data/pbmc_10k/rna_filter.RDS

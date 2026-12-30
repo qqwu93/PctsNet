@@ -445,7 +445,7 @@ Rscript --vanilla example/cancer/differ_peaks.R \
 
 [primary_recurrent_peak_TF.R](example/cancer/primary_recurrent_peak_TF.R) 使用上一步得到的原发组和复发组差异峰，以及对乳腺癌数据执行前述[预处理流程](#preprocessing)时得到的两份文件。[peak_motif_have.RDS](data/cancer/peak_motif_have.RDS) 记录 FIMO 在各个峰中检出的 motif。[motif_TF_predict.RDS](data/cancer/motif_TF_predict.RDS) 根据 Tomtom 与 JASPAR 的比对结果，记录每个 motif 对应的候选转录因子（TF）。
 
-在仓库根目录运行以下命令，直接读取已提供的两组差异峰。
+在仓库根目录运行以下命令，直接读取已提供的两组差异峰。绘制柱状图需要 `ggplot2` 和 `scales`。
 
 ```bash
 Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
@@ -456,7 +456,11 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
   results_cancer
 ```
 
-脚本将图 4g 使用的原发组和复发组差异峰各自对应的前 20 个 TF 名单保存至 `results_cancer/`。我们根据这两份名单，在 Cytoscape 中手动绘制了图 4g 的两张网络图。将 TSV 文件作为网络导入 Cytoscape 时，选择 `Source` 和 `Target` 作为起点和终点列。
+脚本在 `results_cancer/` 下生成 [`recurrent_top10_tf.RDS`](data/cancer/recurrent_top10_tf.RDS)，按比例（`Percentage`）从高到低列出**与复发组差异峰关联的前 20 个 TF**。在示例数据中，复发组有 154 个差异峰匹配到 motif，`Percentage` 为计数（`Count`）除以 154。例如，FOXN3 的计数为 133，占 86.4%。
+
+脚本还保存两组峰与 TF 的对应关系（`peak_TF_primary.RDS` 和 `peak_TF_recurrent.RDS`）及各组的柱状图。如果输出目录中有 `peak_anno_primary.RDS` 或 `peak_anno_recurrent.RDS`，脚本也会保存对应组的峰与 TF 注释表。
+
+我们根据下方两份前 20 个 TF 的名单，在 Cytoscape 中手动绘制了图 4g 的两张网络图。将 TSV 文件作为网络导入 Cytoscape 时，选择 `Source` 和 `Target` 作为起点和终点列。
 
 | 原发组富集峰 · `primary_top20_TF.tsv` | 复发组富集峰 · `recurrent_top20_TF.tsv` |
 |:---:|:---:|
