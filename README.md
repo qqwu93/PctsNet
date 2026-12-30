@@ -494,19 +494,24 @@ Rscript --vanilla example/cancer/primary_recurrent_peak_TF.R \
 
 [recurrent_genes.R](example/cancer/recurrent_genes.R) reads [recurrent_diff_peaks_interaction.RDS](data/cancer/recurrent_diff_peaks_interaction.RDS) from the preceding step and retains pairs with `Interaction > 0.5`. It combines `Peak1` and `Peak2`, removes duplicate peaks and uses ChIPseeker to annotate them against hg38 with a promoter window of ±3 kb around the TSS. The script uses `stringr` and the same Bioconductor packages as the [differential peak analysis](#cancer-differential-peaks).
 
-Run from the repository root with the supplied interaction table.
+Run from the repository root with the supplied interaction and TF tables. The word cloud requires the R packages `wordcloud` and `RColorBrewer`.
 
 ```bash
 Rscript --vanilla example/cancer/recurrent_genes.R \
   data/cancer/recurrent_diff_peaks_interaction.RDS \
-  results_cancer/recurrent_genes.csv
+  results_cancer/recurrent_genes.csv \
+  data/cancer/recurrent_top20_tf.RDS
 ```
 
 If you regenerated the interaction table, use `results_cancer/recurrent_diff_peaks_interaction.RDS` as the input. For the supplied table, 934 interaction rows yield 551 unique peaks and 213 distinct gene symbols. The script saves the symbols as a character vector in `results_cancer/recurrent_genes.RDS` and writes one symbol per line to `results_cancer/recurrent_genes.csv` without a header or row names.
 
 #### Word cloud representation of genes associated with interacting peaks
 
-Open the **Word Cloud Analysis** web tool and import `recurrent_genes.csv` or paste its contents. Use the gene symbols as words, generate the word cloud and export the image. Each symbol occurs once in this list.
+The script matches the gene symbols to the TFs in [`recurrent_top20_tf.RDS`](data/cancer/recurrent_top20_tf.RDS). To use the table from the preceding step, pass `results_cancer/recurrent_top20_tf.RDS` as the third argument.
+
+For matching symbols, the script uses the TF `Count` as the word weight. With the supplied data, FOXA1 is the only match and has a weight of 125. For the remaining genes, the script draws random integers from 20 to 50 for display. These random weights and the layout can vary between runs.
+
+The script saves the weights in `recurrent_genes_df.RDS` and `recurrent_genes_df.csv` and draws up to 200 words in `results_cancer/recurrent_genes_wordcloud.pdf`. The plotting function skips words that do not fit on the page. [View the example word cloud (PDF)](example/cancer/recurrent_genes_wordcloud.pdf).
 
 #### Overall survival analysis with GEPIA2
 

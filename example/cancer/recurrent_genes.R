@@ -1,12 +1,19 @@
 #!/usr/bin/env Rscript
-# Figure 4. Annotate both ends of strong recurrent tumor peak interactions.
+# Figure 4. Annotate strong recurrent peak interactions and draw the gene word cloud.
 args <- commandArgs(trailingOnly = TRUE)
-if (!length(args) %in% 1:2) {
-  stop("Usage: Rscript recurrent_genes.R RECURRENT_INTERACTIONS_RDS [OUTPUT_CSV]",
+if (!length(args) %in% 1:3) {
+  stop("Usage: Rscript recurrent_genes.R RECURRENT_INTERACTIONS_RDS [OUTPUT_CSV [RECURRENT_TOP20_TF_RDS]]",
        call. = FALSE)
 }
-output <- if (length(args) == 2L) args[2L] else "recurrent_genes.csv"
+output <- if (length(args) >= 2L) args[2L] else "recurrent_genes.csv"
 if (!grepl("\\.csv$", output, ignore.case = TRUE)) stop("Expected a CSV output path.")
+tf_path <- if (length(args) == 3L) args[3L] else "data/cancer/recurrent_top20_tf.RDS"
+recurrent_top20_tf <- readRDS(tf_path)
+if (!is.data.frame(recurrent_top20_tf) ||
+    !all(c("TF", "Count") %in% names(recurrent_top20_tf)) ||
+    !is.numeric(recurrent_top20_tf$Count)) {
+  stop("Expected a recurrent TF table with TF and numeric Count columns.")
+}
 
 interactions <- readRDS(args[1L])
 if (!is.data.frame(interactions) ||
@@ -26,6 +33,8 @@ suppressPackageStartupMessages({
   library(ChIPseeker)
   library(TxDb.Hsapiens.UCSC.hg38.knownGene)
   library(org.Hs.eg.db)
+  library(wordcloud)
+  library(RColorBrewer)
 })
 
 coords <- stringr::str_split_fixed(peaks, "[:-]", 3)
@@ -58,3 +67,33 @@ write.table(
 )
 message(nrow(strong), " interaction rows, ", length(peaks), " unique peaks, ",
         length(recurrent_genes), " distinct gene symbols.")
+
+# Random weights control the display size of genes outside the recurrent top 20.
+recurrent_genes_df <- data.frame(
+  TF = recurrent_genes,
+  count = sample(20:50, size = length(recurrent_genes), replace = TRUE)
+)
+top_tf <- trimws(gsub('"', "", as.character(recurrent_top20_tf$TF)))
+idx <- match(trimws(recurrent_genes_df$TF), top_tf)
+matched <- !is.na(idx)
+recurrent_genes_df$count[matched] <- recurrent_top20_tf$Count[idx[matched]]
+
+saveRDS(recurrent_genes_df, file.path(out_dir, "recurrent_genes_df.RDS"))
+write.csv(recurrent_genes_df, file.path(out_dir, "recurrent_genes_df.csv"),
+          row.names = FALSE, quote = FALSE)
+
+pdf(file.path(out_dir, "recurrent_genes_wordcloud.pdf"), width = 10, height = 6)
+palette <- colorRampPalette(brewer.pal(8, "Dark2"))(40)
+tryCatch(
+  wordcloud(
+    words = recurrent_genes_df$TF,
+    freq = recurrent_genes_df$count,
+    min.freq = 1,
+    max.words = 200,
+    random.order = FALSE,
+    rot.per = 0.1,
+    colors = palette,
+    random.color = TRUE
+  ),
+  finally = dev.off()
+)
